@@ -1121,3 +1121,11 @@ button.enlace-mapa { border: 0; background: transparent; padding: 0; font: inher
 .girando { animation: spin 1s linear infinite; }
 .mc-extra { font-size: .78rem; color: var(--text-3); white-space: nowrap; }
 .tarea-pendiente { font-size: .72rem; color: var(--warn-txt); }
+.peso-calculado { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 14px 16px; border-radius: 10px; background: var(--ok-soft); border: 1px solid var(--border); }
+.peso-calculado > span { font-weight: 600; color: var(--text-2); }
+.peso-calculado > b { font-size: 1.35rem; color: var(--ok-txt); }
+.peso-calculado > small { grid-column: 1 / -1; font-size: .78rem; color: var(--text-3); }
+.peso-calculado .medida { max-width: 160px; }
+.perfiles-pieza { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
+.comp-campos { flex-wrap: nowrap; }
+.comp-campos label { flex: 1; width: auto; min-width: 0; }

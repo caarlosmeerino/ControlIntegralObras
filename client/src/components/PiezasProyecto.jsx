@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, PackagePlus, ChevronLeft, Check, Layers, CornerDownRight } from 'lucide-react';
 import { useApp, useData } from '../lib/app.jsx';
-import { post, put, del, qs } from '../lib/api.js';
+import { get, post, put, del, qs } from '../lib/api.js';
 import { Loading, Sheet, Field, Stepper, Empty, Selector, confirmarSalida } from './ui.jsx';
 import IconoPieza, { FAMILIAS } from './IconoPieza.jsx';
-import { ListaRegistro, PiezaPropiaForm, pesoTxt } from './Registro.jsx';
+import { ListaFabricadas, PiezaPropiaForm, pesoTxt } from './Registro.jsx';
 import * as f from '../lib/format.js';
 
 export const PASOS = [
@@ -78,6 +78,8 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
     setEstado(Object.fromEntries(PASOS.map((x, j) => [x.campo, marcado ? (j < i ? estado[x.campo] : null) : (j <= i ? estado[x.campo] || hoy : estado[x.campo])])));
   };
   const [busy, setBusy] = useState(false);
+  const [perfiles, setPerfiles] = useState([]);
+  useEffect(() => { if (cat?.id) get(`/catalogo/${cat.id}/componentes`).then(setPerfiles).catch(() => {}); }, [cat?.id]);
   const foto = JSON.stringify({ marca, cantidad, medida, plano, obs, etapa, estado });
   const [inicial] = useState(foto);
   const cambios = !pieza || foto !== inicial;
@@ -118,11 +120,14 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
           <IconoPieza familia={familia} size={56} />
           <div className="grow"><div className="strong" style={{ fontSize: '1.15rem' }}>{nombre}</div><div className="muted small">{FAMILIAS[familia] || ''} · {pesoTxt({ peso: pesoBase, unidad })}</div></div>
         </div>
-        {!pieza && !padre && cat?.n_componentes > 0 && <div className="aviso-info"><Layers size={17} />Lleva {f.plural(cat.n_componentes, 'pieza')} más: se añadirán dentro, multiplicadas por la cantidad.</div>}
-        {padre && <div className="aviso-info"><CornerDownRight size={17} />Va dentro de {padre.marca}{padre.etapa_id ? ', en su misma fase' : ''}.</div>}
-        {pieza && !pieza.padre_id && onDentro && (
-          <button type="button" className="btn" onClick={() => { if (confirmarSalida(cambios)) { onClose(); onDentro(pieza); } }}><Layers size={17} />Meter otra pieza dentro de {pieza.marca}</button>
+        {perfiles.length > 0 && (
+          <div className="perfiles-pieza">
+            <div className="seccion-mini"><Layers size={14} />Perfiles que lleva {unidad === 'ud' ? 'cada pieza' : unidad === 'm' ? 'cada metro' : 'cada m²'}</div>
+            {perfiles.map((c) => <div key={c.id} className="small">{f.num(c.cantidad, Number.isInteger(Number(c.cantidad)) ? 0 : 2)} × {c.designacion}{Number(c.medida) ? ` de ${f.num(c.medida, 2)} ${c.unidad === 'm2' ? 'm²' : 'm'}` : ''}</div>)}
+          </div>
         )}
+        {padre && <div className="aviso-info"><CornerDownRight size={17} />Va dentro de {padre.marca}{padre.etapa_id ? ', en su misma fase' : ''}.</div>}
+
         <div className="form-grid">
           <Field label="Marca"><input className="input mono" value={marca} onChange={(e) => setMarca(e.target.value.toUpperCase())} /></Field>
           <Field label="Plano (opcional)"><input className="input" value={plano} onChange={(e) => setPlano(e.target.value)} placeholder="E-101" /></Field>
@@ -195,7 +200,7 @@ export default function PiezasProyecto({ obraId, etapas = [], etapaId = null, on
           <div><h2>{etapaId ? 'Piezas de esta fase' : 'Piezas del proyecto'}</h2><p><TotalesTxt t={T} /></p></div>
           {editar && <button className="btn primary" onClick={() => setPaso('buscar')}><Plus size={18} />Añadir pieza</button>}
         </div>
-        {!piezas.length ? <Empty title={etapaId ? 'Esta fase aún no tiene piezas' : 'Todavía no hay piezas'}>Añádelas desde el registro de piezas o crea una nueva.</Empty> : etapaId || !etapas.length ? (
+        {!piezas.length ? <Empty title={etapaId ? 'Esta fase aún no tiene piezas' : 'Todavía no hay piezas'}>Añade piezas fabricadas o crea una nueva a partir de perfiles.</Empty> : etapaId || !etapas.length ? (
           <div className="lista lista-plana">
             {ordenar(piezas).map(fila)}
           </div>
@@ -216,17 +221,17 @@ export default function PiezasProyecto({ obraId, etapas = [], etapaId = null, on
       </div>
 
       {(paso === 'buscar' || paso?.buscar) && (
-        <Sheet title={paso?.padre ? `¿Qué pieza va dentro de ${paso.padre.marca}?` : 'Elegir del registro'} onClose={() => setPaso(null)} wide>
+        <Sheet title="Elegir pieza fabricada" onClose={() => setPaso(null)} wide>
           <button type="button" className="picker-fila crear-pieza" onClick={() => setNueva(true)}>
             <span className="avatar-cliente nuevo"><PackagePlus size={20} /></span>
-            <span className="grow"><span className="picker-nombre">Crear una pieza nueva</span><span className="picker-sub">Se guarda también en el registro de piezas</span></span>
+            <span className="grow"><span className="picker-nombre">Crear una pieza nueva</span><span className="picker-sub">Con los perfiles que lleva; queda guardada para otras obras</span></span>
           </button>
-          <ListaRegistro autoFocus onElegir={(item) => setPaso({ item, padre: paso?.padre })} />
+          <ListaFabricadas autoFocus onElegir={(item) => setPaso({ item })} />
         </Sheet>
       )}
       {paso?.item && <Configurar obraId={obraId} item={paso.item} padre={paso.padre} piezas={todas || []} etapas={etapas} etapaInicial={etapaId} onClose={() => setPaso(null)} onVolver={() => setPaso(paso.padre ? { buscar: true, padre: paso.padre } : 'buscar')} onSaved={recargar} />}
       {paso?.pieza && <Configurar obraId={obraId} pieza={paso.pieza} item={paso.pieza.catalogo_id ? { id: paso.pieza.catalogo_id, familia: paso.pieza.familia, designacion: paso.pieza.catalogo_nombre, unidad: paso.pieza.catalogo_unidad, peso: paso.pieza.catalogo_peso } : null}
-        piezas={todas || []} etapas={etapas} onClose={() => setPaso(null)} onSaved={recargar} onDentro={(padre) => setPaso({ buscar: true, padre })} />}
+        piezas={todas || []} etapas={etapas} onClose={() => setPaso(null)} onSaved={recargar} />}
       {nueva && <PiezaPropiaForm onClose={() => setNueva(false)} onSaved={(item) => { if (item) setPaso({ item, padre: paso?.padre }); }} />}
     </div>
   );

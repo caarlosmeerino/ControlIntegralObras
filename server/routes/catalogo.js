@@ -36,6 +36,7 @@ r.get('/', requirePerm('piezas.ver'), wrap(async (req, res) => {
     cond.push(`regexp_replace(lower(designacion || familia), '[^a-z0-9ñø]', '', 'g') LIKE $${params.length}`);
   }
   if (req.query.propias === '1') cond.push('personalizada');
+  if (req.query.perfiles === '1') cond.push('NOT personalizada');
   res.json(await many(`SELECT *, (SELECT COUNT(*)::int FROM catalogo_componentes c WHERE c.padre_id=catalogo_piezas.id) AS n_componentes
     FROM catalogo_piezas WHERE ${cond.join(' AND ')}
     ORDER BY personalizada DESC, familia, peso, designacion LIMIT ${Math.min(Number(req.query.limite) || 400, 1000)}`, params));

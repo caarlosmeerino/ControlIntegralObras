@@ -105,8 +105,17 @@ export function pdfPendiente(res, { secciones, periodo, filtros, generado }) {
         else doc.fill(TINTA).font(k === 1 ? 'Helvetica-Bold' : 'Helvetica').fontSize(8.5).text(vals[k], x + 4, y + 6, { width: c.w - 8, height: 10, align: c.r ? 'right' : 'left', lineBreak: false, ellipsis: true });
         x += c.w;
       });
-      doc.moveTo(X, y + 20).lineTo(X + W, y + 20).lineWidth(0.4).stroke(LINEA);
       y += 20;
+      // Perfiles que lleva la pieza fabricada (por unidad de pieza)
+      if (p.perfiles?.length) {
+        const unidadPieza = p.ml_unitario ? 'por metro' : p.m2_unitario ? 'por m²' : 'por pieza';
+        const txt = `Lleva ${unidadPieza}: ` + p.perfiles.map((c) => `${nf(Number.isInteger(Number(c.cantidad)) ? 0 : 2).format(c.cantidad)} × ${c.designacion}${Number(c.medida) ? ` de ${nf(2).format(c.medida)} ${c.unidad === 'm2' ? 'm²' : 'm'}` : ''}`).join(' · ');
+        const h = doc.font('Helvetica').fontSize(7.5).heightOfString(txt, { width: W - 70 }) + 6;
+        if (y + h > BOTTOM) { nuevaPagina(); cabTabla(); }
+        doc.fill(GRIS).text(txt, X + 56, y, { width: W - 70 });
+        y += h;
+      }
+      doc.moveTo(X, y).lineTo(X + W, y).lineWidth(0.4).stroke(LINEA);
     });
     // Total de la obra
     asegurar(22);

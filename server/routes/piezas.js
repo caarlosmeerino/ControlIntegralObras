@@ -89,7 +89,8 @@ r.post('/', requirePerm('piezas.editar'), wrap(async (req, res) => {
   const n = await one(
     `INSERT INTO piezas (obra_id, marca, elemento, perfil, plano, peso_unitario_kg, cantidad, observaciones, m2_unitario, ml_unitario, catalogo_id, etapa_id, padre_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
     [obraId, d.marca, d.elemento, d.perfil, d.plano, d.peso_unitario_kg, d.cantidad, d.observaciones, d.m2_unitario, d.ml_unitario, d.catalogo_id, d.etapa_id, d.padre_id]);
-  if (!d.padre_id && req.body.con_componentes !== false) await crearComponentes({ query: q }, n);
+  // Los perfiles que lleva una pieza fabricada no se crean como piezas de la obra (solo si se pide expresamente)
+  if (!d.padre_id && req.body.con_componentes === true) await crearComponentes({ query: q }, n);
   await audit({ query: q }, { entidad: 'pieza', entidadId: n.id, obraId, accion: 'crear', detalle: `Pieza ${n.marca}: ${d.cantidad} × ${d.peso_unitario_kg} kg`, usuarioId: req.user.id });
   res.status(201).json(await piezaConEstado({ query: q }, n.id));
 }));

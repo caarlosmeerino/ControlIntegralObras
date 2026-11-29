@@ -4,7 +4,7 @@ export const FAMILIAS = {
   l: 'Angular L', lu: 'Angular L desigual', shs: 'Tubo cuadrado', rhs: 'Tubo rectangular', chs: 'Tubo redondo',
   redondo: 'Redondo macizo', cuadrado: 'Cuadrado macizo', pletina: 'Pletina', chapa: 'Chapa', lagrimada: 'Chapa lagrimada',
   grecada: 'Chapa grecada', tramex: 'Rejilla tramex', corrugado: 'Corrugado', malla: 'Mallazo', correa_c: 'Correa C',
-  correa_z: 'Correa Z', omega: 'Omega', placa: 'Placa de anclaje', perno: 'Tornillería y pernos', varilla: 'Varilla roscada', propia: 'Pieza propia',
+  correa_z: 'Correa Z', omega: 'Omega', placa: 'Placa de anclaje', perno: 'Tornillería y pernos', varilla: 'Varilla roscada', propia: 'Pieza fabricada',
 };
 export const GRUPOS = [
   ['Vigas y pilares', ['ipe', 'ipn', 'hea', 'heb', 'hem', 'upn', 'upe', 't']],
@@ -50,7 +50,19 @@ function Seccion({ f }) {
     case 'placa': return <path {...st} fillRule="evenodd" d="M7 7h26v26H7zm5 3a2 2 0 1 0 0 4a2 2 0 1 0 0-4zm16 0a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM12 26a2 2 0 1 0 0 4a2 2 0 1 0 0-4zm16 0a2 2 0 1 0 0 4a2 2 0 1 0 0-4z" />;
     case 'perno': return <g {...st}><path d="M12 5h16v7H12z" /><rect x="17" y="12" width="6" height="22" rx="1" /><path stroke="var(--surface)" strokeWidth="1.2" d="M17 22h6M17 25h6M17 28h6M17 31h6" /></g>;
     case 'varilla': return <g><rect {...st} x="17" y="4" width="6" height="32" rx="1" /><path stroke="var(--surface)" strokeWidth="1.2" d="M17 8h6M17 12h6M17 16h6M17 20h6M17 24h6M17 28h6M17 32h6" /></g>;
-    default: return <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"><path d="M20 5l13 7.5v15L20 35 7 27.5v-15z" /><path d="M7 12.5L20 20l13-7.5M20 20v15" /></g>;
+    // Pieza fabricada: viga en alzado con chapas de testa soldadas y un rigidizador
+    case 'propia': case 'fabricada': return (
+      <g>
+        <rect {...st} x="4" y="8" width="4" height="24" rx="0.8" />
+        <rect {...st} x="32" y="8" width="4" height="24" rx="0.8" />
+        <rect {...st} x="8" y="12" width="24" height="3.2" />
+        <rect {...st} x="8" y="24.8" width="24" height="3.2" />
+        <rect {...st} x="8" y="18.6" width="24" height="2.8" opacity=".45" />
+        <rect {...st} x="18.6" y="15.2" width="2.8" height="9.6" />
+        <path fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" d="M9.5 10.2l1.4-1.4M30.5 10.2l-1.4-1.4M9.5 29.8l1.4 1.4M30.5 29.8l-1.4 1.4" />
+      </g>
+    );
+    default: return <g fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round"><rect x="6" y="12" width="28" height="16" rx="2" /></g>;
   }
 }
 
@@ -58,7 +70,7 @@ function Seccion({ f }) {
 export default function IconoPieza({ familia, size = 40 }) {
   const grupo = GRUPOS.findIndex(([, fs]) => fs.includes(familia));
   const colores = ['#0a84ff', '#5e5ce6', '#30b0c7', '#8e8e93', '#ff9f0a', '#34c759', '#a2845e', '#ff375f'];
-  const c = colores[grupo] ?? '#636366';
+  const c = familia === 'propia' || familia === 'fabricada' ? '#d9480f' : colores[grupo] ?? '#636366';
   return (
     <span className="icono-pieza" style={{ width: size, height: size, color: c, background: `color-mix(in srgb, ${c} 14%, transparent)` }} aria-hidden="true">
       <svg viewBox="0 0 40 40" width={size * 0.72} height={size * 0.72}><Seccion f={familia} /></svg>
