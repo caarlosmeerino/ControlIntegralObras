@@ -3,7 +3,8 @@
    Tipografía del sistema (SF Pro / Inter), grupos blancos sobre gris,
    barras translúcidas, azul de sistema y colores de estado de iOS.
    ===================================================================== */
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/instrument-sans/standard.css';
+@import '@fontsource-variable/instrument-sans/standard-italic.css';
 @import '@fontsource/jetbrains-mono/500.css';
 
 :root {
@@ -32,8 +33,8 @@
   --shadow-lg: 0 24px 60px rgb(0 0 0 / .18), 0 2px 8px rgb(0 0 0 / .06);
   --r: 18px;
   --tap: 48px;
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
-  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
+  --font: 'Instrument Sans Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --display: 'Instrument Sans Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, monospace;
   color-scheme: light;
 }
@@ -937,8 +938,8 @@ button.lista-fila:last-child { border-bottom: 0; }
   --idle: #6b7280; --idle-soft: #f1f2f4; --idle-txt: #4b5563;
   --info: #1d4ed8; --info-soft: #eef3ff; --info-txt: #1e40af;
   --bar: #ffffff;
-  --font: 'Inter Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --display: 'Inter Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font: 'Instrument Sans Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --display: 'Instrument Sans Variable', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --r: 10px;
 }
 @media (prefers-color-scheme: dark) {
@@ -1129,3 +1130,17 @@ button.enlace-mapa { border: 0; background: transparent; padding: 0; font: inher
 .perfiles-pieza { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 3px; }
 .comp-campos { flex-wrap: nowrap; }
 .comp-campos label { flex: 1; width: auto; min-width: 0; }
+
+/* ---------- Tipografía: Instrument Sans (variable: grosor 400–700 y anchura 75–100 %) ---------- */
+body { font-family: var(--font); font-weight: 400; font-stretch: 100%; font-optical-sizing: auto; letter-spacing: 0; font-feature-settings: 'kern' 1; }
+h1, h2, h3, h4, .cab-titulo, .lista-titulo, .picker-nombre { font-family: var(--display); letter-spacing: -.012em; }
+h1, .cab-titulo { font-weight: 650; font-stretch: 96%; }
+h2 { font-weight: 620; font-stretch: 97%; }
+.lista-titulo, .picker-nombre, .check-texto b, .mc-perfil b { font-weight: 560; }
+.btn, .chip, .tab, .barra-link, .tabs button, .badge { font-weight: 540; letter-spacing: .005em; }
+.btn.primary { font-weight: 600; }
+.marca-txt b, .lat-marca b { font-weight: 680; font-stretch: 92%; letter-spacing: -.01em; }
+.marca-txt small, .seccion, .seccion-mini, .grupo-cab, .form-seccion, .picker-letra, .lat-seccion, .cal-dias, .sg-cab span { font-stretch: 88%; font-weight: 640; letter-spacing: .06em; }
+/* Cifras alineadas en pesos, medidas y fechas */
+.num, .kpi-value, .totales, .tipo-pend b, .peso-total b, .peso-calculado b, .cal-num, .fecha-chip b, td, .resumen-semana b { font-variant-numeric: tabular-nums; }
+input, textarea, select, button { font-family: inherit; }
