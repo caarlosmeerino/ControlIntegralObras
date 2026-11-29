@@ -29,6 +29,7 @@ function Tareas({ tareas, editar, onMarcar, onQuitar, onAñadir, placeholder }) 
               </button>
               <div className="grow">
                 <div className="check-texto">{t.texto}</div>
+                {t.pendiente && <div className="tarea-pendiente">Guardada en el móvil · se enviará al volver la conexión</div>}
                 {t.hecha && t.hecha_en && <div className="xs muted">{f.fechaHora(t.hecha_en)}{t.hecha_por_nombre ? ` · ${t.hecha_por_nombre}` : ''}</div>}
               </div>
               {editar && <button type="button" className="btn ghost icon" onClick={() => onQuitar(t)} aria-label={`Quitar ${t.texto}`}><Trash2 size={17} className="muted" /></button>}

@@ -1113,3 +1113,11 @@ button.enlace-mapa { border: 0; background: transparent; padding: 0; font: inher
 
 .subfase-tipo { display: flex; align-items: center; gap: 8px; font-size: .8rem; color: var(--text-3); }
 .subfase-tipo .input.selector { min-height: 36px; font-size: .85rem; width: auto; flex: 1; }
+
+/* ---------- Sin conexión ---------- */
+.offline { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 14px; font-size: .86rem; font-weight: 500; background: #fdf3e1; color: #92400e; border-bottom: 1px solid #f5d9a8; position: sticky; top: 0; z-index: 50; }
+.offline.enviando { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.offline svg { flex: none; }
+.girando { animation: spin 1s linear infinite; }
+.mc-extra { font-size: .78rem; color: var(--text-3); white-space: nowrap; }
+.tarea-pendiente { font-size: .72rem; color: var(--warn-txt); }

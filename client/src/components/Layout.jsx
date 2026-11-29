@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { WifiOff, CalendarDays, Boxes, Users, HardHat, ChevronRight, UserRound, Moon, Sun, DatabaseBackup, LogOut, ListChecks, LayoutTemplate } from 'lucide-react';
+import { WifiOff, RefreshCw, CloudDownload, CalendarDays, Boxes, Users, HardHat, ChevronRight, UserRound, Moon, Sun, DatabaseBackup, LogOut, ListChecks, LayoutTemplate } from 'lucide-react';
 import * as Ic from './iconos.jsx';
 import { bloquearScroll } from './ui.jsx';
 import { useApp } from '../lib/app.jsx';
@@ -9,8 +9,15 @@ import { ROLES } from '../lib/format.js';
 const iniciales = (n) => String(n || '?').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
 /** Contenido del menú de cuenta (igual en el desplegable del ordenador y en la hoja del móvil) */
+const hace = (t) => {
+  if (!t) return 'todavía no';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
+};
+
 function MenuCuenta({ onIr, cerrar }) {
-  const { user, can, logout, tema, setTema } = useApp();
+  const { user, can, logout, tema, setTema, precarga, actualizarSinConexion, cola } = useApp();
+  const [descargando, setDescargando] = useState(false);
   const oscuro = tema === 'dark' || (tema === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   const fila = (I, color, texto, onClick, extra) => (
     <button type="button" className="mc-fila" onClick={onClick}>
@@ -27,6 +34,8 @@ function MenuCuenta({ onIr, cerrar }) {
       </button>
       <div className="mc-grupo">
         {fila(UserRound, '#007aff', 'Mi cuenta y contraseña', () => onIr('/perfil'))}
+        {fila(CloudDownload, '#34c759', 'Datos sin conexión', async () => { setDescargando(true); await actualizarSinConexion(); setDescargando(false); },
+          <span className="mc-extra">{descargando ? 'Descargando…' : `${cola ? `${cola} pendiente(s) · ` : ''}${hace(precarga)}`}</span>)}
         {fila(LayoutTemplate, '#ff9500', 'Plantillas de obra', () => onIr('/plantillas'))}
         {can('usuarios.admin') && fila(Users, '#5856d6', 'Usuarios', () => onIr('/usuarios'))}
         {can('sistema.admin') && fila(DatabaseBackup, '#34c759', 'Copias de seguridad', () => onIr('/sistema'))}
@@ -72,8 +81,10 @@ export default function Layout() {
   return (
     <div className="app">
       {(!online || cola > 0) && (
-        <div className="offline">{!online ? <><WifiOff size={16} style={{ verticalAlign: -3 }} /> Sin conexión. Los cambios se envían al volver la red.</> : null}
-          {cola > 0 && ` ${cola} cambio(s) pendiente(s) de enviar.`}</div>
+        <div className={`offline ${online ? 'enviando' : ''}`} role="status">
+          {!online ? <WifiOff size={16} /> : <RefreshCw size={16} className="girando" />}
+          <span>{!online ? 'Sin conexión' : 'Enviando cambios…'}{cola > 0 ? ` · ${cola} ${cola === 1 ? 'cambio pendiente' : 'cambios pendientes'} de enviar` : ' · los cambios se guardan en el móvil'}</span>
+        </div>
       )}
 
       <header className="barra no-print">

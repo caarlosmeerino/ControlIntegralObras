@@ -8,11 +8,24 @@ import Login from './pages/Login.jsx';
 import Inicio from './pages/Inicio.jsx';
 import './styles.css';
 
-const P = {
-  Cliente: lazy(() => import('./pages/Cliente.jsx')), Obra: lazy(() => import('./pages/ObraDetalle.jsx')), Fase: lazy(() => import('./pages/Fase.jsx')),
-  Planning: lazy(() => import('./pages/Planning.jsx')), Registro: lazy(() => import('./components/Registro.jsx')),
-  Empleados: lazy(() => import('./pages/Empleados.jsx')), Pendiente: lazy(() => import('./pages/Pendiente.jsx')), Plantillas: lazy(() => import('./pages/Plantillas.jsx')), Usuarios: lazy(() => import('./pages/Usuarios.jsx')), Sistema: lazy(() => import('./pages/Sistema.jsx')), Perfil: lazy(() => import('./pages/Perfil.jsx')),
+// Pantallas que se cargan al abrirlas (y que se descargan por adelantado para usarlas sin conexión)
+const PANTALLAS = {
+  Cliente: () => import('./pages/Cliente.jsx'), Obra: () => import('./pages/ObraDetalle.jsx'), Fase: () => import('./pages/Fase.jsx'),
+  Planning: () => import('./pages/Planning.jsx'), Registro: () => import('./components/Registro.jsx'),
+  Empleados: () => import('./pages/Empleados.jsx'), Pendiente: () => import('./pages/Pendiente.jsx'), Plantillas: () => import('./pages/Plantillas.jsx'),
+  Usuarios: () => import('./pages/Usuarios.jsx'), Sistema: () => import('./pages/Sistema.jsx'), Perfil: () => import('./pages/Perfil.jsx'),
 };
+const P = Object.fromEntries(Object.entries(PANTALLAS).map(([k, f]) => [k, lazy(f)]));
+/** Descarga todas las pantallas para que la app funcione entera sin conexión */
+export async function precargarPantallas() {
+  await Promise.all(Object.values(PANTALLAS).map((f) => f().catch(() => null)));
+  // Todo lo que ha cargado la app (código, estilos, letra) se guarda para abrirla sin conexión
+  if (!('caches' in window)) return;
+  const urls = [...new Set(performance.getEntriesByType('resource').map((e) => e.name)
+    .filter((u) => { try { const x = new URL(u); return x.origin === location.origin && (x.pathname.startsWith('/assets/') || x.pathname === '/municipios.json'); } catch { return false; } }))];
+  const c = await caches.open('cio-v3');
+  await Promise.all(urls.map((u) => c.match(u).then((r) => r || c.add(u)).catch(() => null)));
+}
 
 function Guard({ perm, children }) {
   const { can } = useApp();
@@ -51,5 +64,9 @@ createRoot(document.getElementById('root')).render(
 );
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+    // Con conexión, se descargan todas las pantallas (el service worker las guarda)
+    setTimeout(() => { if (navigator.onLine) navigator.serviceWorker.ready.then(() => precargarPantallas()); }, 3000);
+  });
 }
