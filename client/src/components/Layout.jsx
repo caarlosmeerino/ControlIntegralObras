@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   WifiOff, RefreshCw, CloudDownload, CalendarDays, Boxes, Users, HardHat, UserRound, Moon, Sun, DatabaseBackup, LogOut,
-  LayoutTemplate, Checklist, PanelCerrar, PanelAbrir, ChevronRight, X, UsuariosIco,
+  LayoutTemplate, Checklist, PanelCerrar, PanelAbrir, ChevronRight, X, UsuariosIco, Menu,
 } from './ic.jsx';
 import * as Ic from './iconos.jsx';
 import { bloquearScroll } from './ui.jsx';
@@ -120,7 +120,9 @@ export default function Layout() {
 
       {/* ---------- Móvil: barra flotante de cristal ---------- */}
       <header className="flotante no-print">
-        <NavLink to="/" className="flot-logo" aria-label="Inicio"><span className="app-icon"><Ic.PerfilH size={17} /></span></NavLink>
+        <button type="button" className="flot-menu" onClick={() => setPanel(true)} aria-label="Abrir el menú completo" aria-expanded={panel}>
+          <Menu size={22} />{cola > 0 && <i className="nav-punto" aria-hidden="true" />}
+        </button>
         <nav className="flot-nav" aria-label="Secciones">
           {principales.map((s) => (
             <NavLink key={s.to} to={s.to} className={`flot-item ${s.on ? 'on' : ''}`} aria-current={s.on ? 'page' : undefined} aria-label={s.label}>
@@ -129,20 +131,30 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
-        <button type="button" className={`flot-yo ${panel || gestion.some((s) => s.on) || loc.pathname.startsWith('/perfil') ? 'on' : ''}`} onClick={() => setPanel(!panel)} aria-label="Más opciones y cuenta" aria-expanded={panel}>
-          {panel ? <X size={20} /> : <span className="avatar-nav">{iniciales(user.nombre)}</span>}
-          {cola > 0 && !panel && <i className="nav-punto" aria-hidden="true" />}
-        </button>
+        <NavLink to="/perfil" className={`flot-yo ${loc.pathname.startsWith('/perfil') ? 'on' : ''}`} aria-label="Mi cuenta">
+          <span className="avatar-nav">{iniciales(user.nombre)}</span>
+        </NavLink>
       </header>
       {panel && (
-        <div className="flot-capa" onMouseDown={(e) => e.target === e.currentTarget && setPanel(false)}>
-          <div className="flot-panel" role="dialog" aria-label="Más opciones">
-            <div className="lat-titulo">Gestión</div>
-            {gestion.map((s) => <Enlace key={s.to} s={s} onClick={() => setPanel(false)} />)}
+        <div className="cajon-capa" onMouseDown={(e) => e.target === e.currentTarget && setPanel(false)}>
+          <aside className="cajon" role="dialog" aria-modal="true" aria-label="Menú">
+            <div className="lat-cab">
+              <NavLink to="/" className="lat-marca" onClick={() => setPanel(false)}>
+                <span className="app-icon"><Ic.PerfilH size={19} /></span>
+                <span className="nav-txt"><b>Control Integral</b><small>Obras</small></span>
+              </NavLink>
+              <button type="button" className="btn ghost icon cajon-cerrar" onClick={() => setPanel(false)} aria-label="Cerrar el menú"><X size={20} /></button>
+            </div>
+            <nav className="lat-grupo">{principales.map((s) => <Enlace key={s.to} s={s} onClick={() => setPanel(false)} />)}</nav>
             <div className="lat-sep" />
-            <button type="button" className="nav-item" onClick={() => ir('/perfil')}><span className="nav-ico"><UserRound size={21} /></span><span className="nav-txt">Mi cuenta y contraseña</span></button>
-            <Utilidades onIr={ir} />
-          </div>
+            <nav className="lat-grupo">
+              <div className="lat-titulo">Gestión</div>
+              {gestion.map((s) => <Enlace key={s.to} s={s} onClick={() => setPanel(false)} />)}
+              <button type="button" className={`nav-item ${loc.pathname.startsWith('/perfil') ? 'on' : ''}`} onClick={() => ir('/perfil')}><span className="nav-ico"><UserRound size={20} /></span><span className="nav-txt">Mi cuenta y contraseña</span></button>
+            </nav>
+            <div className="grow" />
+            <div className="lat-grupo"><Utilidades onIr={ir} /></div>
+          </aside>
         </div>
       )}
 

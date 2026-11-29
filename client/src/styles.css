@@ -1464,3 +1464,29 @@ textarea.input { padding: 9px 11px; min-height: 84px; }
   .cp-meta { flex-direction: column; align-items: flex-start; gap: 6px; }
   .cabecera-pag .cab-acciones .btn-mas, .cabecera-pag .cab-acciones .btn { height: 38px !important; min-height: 38px; }
 }
+
+/* ---- Móvil: menú completo desplegable (cajón lateral) ---- */
+.flot-menu, .cajon-capa { display: none; }
+@media (max-width: 900px) {
+  .flot-menu { position: relative; display: grid; place-items: center; flex: none; width: 42px; height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+  .flot-menu:hover, .flot-menu[aria-expanded="true"] { background: rgb(0 0 0 / .06); }
+  .flot-menu .nav-punto { right: 6px; top: 7px; }
+  a.flot-yo:hover { text-decoration: none; }
+  .cajon-capa { display: block; position: fixed; inset: 0; z-index: 80; background: rgb(15 23 42 / .32); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: fade .2s; }
+  .cajon { position: absolute; top: 0; bottom: 0; left: 0; width: min(310px, 86vw); display: flex; flex-direction: column; gap: 2px; overflow-y: auto;
+    background: var(--surface); border-right: 1px solid var(--border); box-shadow: 0 0 40px rgba(16, 24, 40, .18);
+    padding: calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); animation: cajonEntra .24s cubic-bezier(.2,.9,.3,1); }
+  .cajon .lat-cab { margin-bottom: 14px; justify-content: space-between; }
+  .cajon .lat-marca { padding: 0 4px; }
+  .cajon-cerrar { flex: none; }
+  .cajon .nav-item { min-height: 44px; font-size: .96rem; }
+  .cajon .nav-item svg { width: 20px; height: 20px; }
+  .cajon .nav-txt { display: block; }
+}
+@keyframes cajonEntra { from { transform: translateX(-100%); } to { transform: none; } }
+.app-nav.plegado .cajon .nav-txt, .app-nav.plegado .cajon .lat-titulo { display: block; }
+.app-nav.plegado .cajon .nav-aviso, .app-nav.plegado .cajon .interruptor, .app-nav.plegado .cajon .nav-meta { display: inline-flex; }
+.app-nav.plegado .cajon .nav-item { justify-content: flex-start; padding: 0 10px; }
+.app-nav.plegado .cajon .nav-usuario { flex-direction: row; }
+.app-nav.plegado .cajon .lat-marca { margin: 0; padding: 0 4px; }
+.cajon .nav-dos, .app-nav.plegado .cajon .nav-dos { display: flex; flex-direction: column; }
