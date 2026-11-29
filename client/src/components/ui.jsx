@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { X, CheckCircle2, Clock, AlertOctagon, Circle, Inbox, AlertTriangle, RefreshCw, Minus, Plus, Check, ChevronDown, SlidersHorizontal } from './ic.jsx';
 import * as f from '../lib/format.js';
 
@@ -136,7 +137,7 @@ export function bloquearScroll(d) { abiertas = Math.max(0, abiertas + d); docume
 
 export const AVISO_SALIR = 'Tienes cambios sin guardar. ¿Quieres salir sin guardarlos?';
 /** Para botones «Cancelar»: pregunta antes de cerrar si hay cambios */
-export const confirmarSalida = (cambios) => !cambios || window.confirm(AVISO_SALIR);
+export const confirmarSalida = async (cambios) => !cambios || confirmar({ titulo: 'Tienes cambios sin guardar', detalle: 'Si sales ahora se perderán los cambios de este formulario.', aceptar: 'Salir sin guardar', cancelar: 'Seguir editando', peligro: true });
 
 /**
  * Hoja que sube desde abajo.
@@ -146,7 +147,7 @@ export const confirmarSalida = (cambios) => !cambios || window.confirm(AVISO_SAL
 export function Sheet({ title, onClose, children, footer, wide, cambios }) {
   const ref = useRef({ cambios, onClose });
   ref.current = { cambios, onClose };
-  const cerrar = () => { if (confirmarSalida(ref.current.cambios)) ref.current.onClose?.(); };
+  const cerrar = () => { confirmarSalida(ref.current.cambios).then((ok) => { if (ok) ref.current.onClose?.(); }); };
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && cerrar();
     document.addEventListener('keydown', k);
@@ -157,7 +158,12 @@ export function Sheet({ title, onClose, children, footer, wide, cambios }) {
     let marca = null; let cerradaPorAtras = false;
     const pop = () => {
       if (history.state?.hoja === marca) return; // se ha cerrado una hoja abierta encima de esta
-      if (ref.current.cambios && !window.confirm(AVISO_SALIR)) { history.pushState({ ...history.state, hoja: marca }, ''); return; }
+      if (ref.current.cambios) {
+        // Se vuelve a poner la entrada y se pregunta; si acepta, se cierra como con la X
+        history.pushState({ ...history.state, hoja: marca }, '');
+        confirmarSalida(true).then((ok) => { if (ok) ref.current.onClose?.(); });
+        return;
+      }
       cerradaPorAtras = true; ref.current.onClose?.();
     };
     if (!import.meta.env.DEV) {

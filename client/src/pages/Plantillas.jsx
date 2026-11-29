@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { useNavigate } from 'react-router-dom';
 import { LayoutTemplate, Plus, Pencil, Trash2 } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
@@ -15,7 +16,7 @@ function Renombrar({ p, onClose, onSaved }) {
   const guardar = async () => { try { await put(`/plantillas/${p.id}`, { nombre, descripcion: desc }); toast('Plantilla actualizada.'); onSaved(); onClose(); } catch (e) { toastError(e); } };
   return (
     <Sheet title="Editar plantilla" onClose={onClose} cambios={cambios}
-      footer={<><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={!nombre.trim()} onClick={guardar}>Guardar</button></>}>
+      footer={<><button className="btn" onClick={() => confirmarSalida(cambios).then((ok) => ok && onClose())}>Cancelar</button><button className="btn primary" disabled={!nombre.trim()} onClick={guardar}>Guardar</button></>}>
       <div className="form-grid">
         <Field label="Nombre" full><input className="input" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus /></Field>
         <Field label="Descripción" full><textarea className="input" value={desc} onChange={(e) => setDesc(e.target.value)} /></Field>
@@ -35,7 +36,7 @@ export default function Plantillas() {
   if (loading && !data) return <Loading />;
   if (error) return <ErrorBox error={error} retry={reload} />;
   const borrar = async (p) => {
-    if (!window.confirm(`¿Eliminar la plantilla «${p.nombre}»?\n\nLos proyectos creados con ella no se borran.`)) return;
+    if (!await confirmar(`¿Eliminar la plantilla «${p.nombre}»?\n\nLos proyectos creados con ella no se borran.`)) return;
     try { await del(`/plantillas/${p.id}`); toast('Plantilla eliminada.'); reload(); } catch (e) { toastError(e); }
   };
   return (

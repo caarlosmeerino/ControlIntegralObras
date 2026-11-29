@@ -36,7 +36,7 @@ function FormUsuario({ inicial, yo, onClose, onSaved }) {
   };
   return (
     <Sheet title={u.id ? u.nombre : 'Nuevo usuario'} onClose={onClose} cambios={cambios}
-      footer={<><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{u.id ? 'Guardar' : 'Crear usuario'}</button></>}>
+      footer={<><button className="btn" onClick={() => confirmarSalida(cambios).then((ok) => ok && onClose())}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{u.id ? 'Guardar' : 'Crear usuario'}</button></>}>
       <div className="stack">
         <div className="form-grid">
           <Field label="Nombre y apellidos" full><input className="input" value={u.nombre} onChange={set('nombre')} autoFocus={!u.id} placeholder="Ej.: Laura Gómez" /></Field>

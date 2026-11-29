@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Plus, ChevronRight, ChevronLeft, Trash2 } from '../components/ic.jsx';
 import { del } from '../lib/api.js';
@@ -58,8 +59,8 @@ export default function Cliente() {
       {can('obras.editar') && todas.length > 0 && (
         <div className="zona-peligro mt">
           <button className="btn danger" onClick={async () => {
-            if (!window.confirm(`¿Eliminar el cliente «${cliente}»?\n\nSe eliminarán sus ${todas.length} proyecto(s) con sus fases, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
-            if (todas.length > 1 && window.prompt(`Para confirmar, escribe ELIMINAR`) !== 'ELIMINAR') return;
+            if (!await confirmar({ titulo: `¿Eliminar el cliente «${cliente}»?`, detalle: `Se eliminarán sus ${todas.length} proyecto(s) con sus fases, despiece, equipo, planos y documentos. No se puede deshacer.`,
+              aceptar: 'Eliminar cliente', peligro: true, escribir: todas.length > 1 ? 'ELIMINAR' : undefined })) return;
             try { const r = await del(`/obras/cliente/${encodeURIComponent(cliente)}`); toast(`Cliente eliminado (${r.eliminados} proyecto/s).`); nav('/'); } catch (e) { toastError(e); }
           }}><Trash2 size={17} />Eliminar cliente y sus proyectos</button>
         </div>

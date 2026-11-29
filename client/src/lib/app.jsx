@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { confirmar, Dialogos } from './dialogo.jsx';
 import { get, post, setUnauthorizedHandler, sincronizar, pendientes } from './api.js';
 import { precargar, borrarCopiaLocal, ultimaPrecarga } from './offline.js';
 import { CheckCircle2, AlertTriangle, Info, X } from '../components/ic.jsx';
@@ -76,7 +77,7 @@ export function AppProvider({ children }) {
 
   const logout = async () => {
     const n = pendientes().length;
-    if (n && !window.confirm(`Hay ${n} cambio(s) hechos sin conexión que aún no se han enviado. Si cierras sesión ahora se perderán.\n\n¿Cerrar sesión igualmente?`)) return;
+    if (n && !await confirmar(`Hay ${n} cambio(s) hechos sin conexión que aún no se han enviado. Si cierras sesión ahora se perderán.\n\n¿Cerrar sesión igualmente?`)) return;
     if (n) { try { localStorage.removeItem('cio-cola-v2'); } catch { /* */ } }
     await post('/auth/logout').catch(() => {});
     try { localStorage.removeItem('cio-usuario'); } catch { /* */ }
@@ -96,6 +97,7 @@ export function AppProvider({ children }) {
   return (
     <Ctx.Provider value={value}>
       {children}
+      <Dialogos />
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => {
           const I = Icon[t.type] || Info;

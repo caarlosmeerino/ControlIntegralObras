@@ -1494,3 +1494,23 @@ textarea.input { padding: 9px 11px; min-height: 84px; }
 .peso-calculado .pc-valor { font-size: .9rem; font-weight: 600; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
 .peso-calculado > span:not(.pc-linea):not(.pc-valor) { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
 .peso-calculado > b { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; text-align: right; }
+
+/* ---------- Cuadro de confirmación de la app ---------- */
+.dialogo-capa { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px; background: rgb(15 23 42 / .38); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: fade .15s; }
+.dialogo { width: min(440px, 100%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 24px 64px rgba(16, 24, 40, .24); animation: dlgEntra .16s ease-out; overflow: hidden; }
+@keyframes dlgEntra { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+.dialogo-cuerpo { display: flex; gap: 14px; padding: 20px 20px 16px; }
+.dialogo-icono { flex: none; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; background: var(--bad-soft); color: var(--bad); }
+.dialogo h2 { font-size: 1.02rem; font-weight: 640; line-height: 1.35; margin: 6px 0 0; }
+.dialogo p { margin: 6px 0 0; font-size: .9rem; color: var(--text-3); white-space: pre-line; line-height: 1.5; }
+.dialogo-escribir { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: .84rem; color: var(--text-2); }
+.dialogo-escribir .input { font-family: var(--mono); letter-spacing: .04em; }
+.dialogo-pie { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; background: var(--surface-2); border-top: 1px solid var(--sep); }
+.btn.peligro { background: var(--bad); border-color: var(--bad); color: #fff; }
+.btn.peligro:hover { background: #a81818; border-color: #a81818; }
+@media (max-width: 560px) {
+  .dialogo-capa { place-items: end center; padding: 0; }
+  .dialogo { width: 100%; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .dialogo-pie { flex-direction: column-reverse; }
+  .dialogo-pie .btn { width: 100%; height: 44px; }
+}

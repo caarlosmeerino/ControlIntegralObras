@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Plus, Phone, UserPlus, Check, X } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { get, post, put, del } from '../lib/api.js';
@@ -68,7 +69,7 @@ export default function EquipoObra({ obraId }) {
     try { await put(`/empleados/obra/${obraId}/${edit.e.id}`, { funcion: edit.funcion }); setEdit(null); reload(); } catch (e) { toastError(e); }
   };
   const quitar = async (e) => {
-    if (!confirm(`¿Quitar a ${e.nombre} del equipo de este proyecto?`)) return;
+    if (!await confirmar(`¿Quitar a ${e.nombre} del equipo de este proyecto?`)) return;
     try { await del(`/empleados/obra/${obraId}/${e.id}`); toast(`${e.nombre} ya no está en el equipo.`); setEdit(null); reload(); } catch (err) { toastError(err); }
   };
   return (

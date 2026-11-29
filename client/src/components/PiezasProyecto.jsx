@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Plus, PackagePlus, ChevronLeft, Check, Layers, CornerDownRight } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { get, post, put, del, qs } from '../lib/api.js';
@@ -84,7 +85,7 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
   const foto = JSON.stringify({ marca, cantidad, medida, plano, obs, etapa, estado });
   const [inicial] = useState(foto);
   const cambios = !pieza || foto !== inicial;
-  const salir = () => { if (confirmarSalida(cambios)) onClose(); };
+  const salir = () => { confirmarSalida(cambios).then((ok) => { if (ok) onClose(); }); };
   const med = f.parseNum(medida) || 0;
   const pesoUd = unidad === 'ud' ? pesoBase : pesoBase * med;
   const guardar = async () => {
@@ -107,14 +108,14 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
   };
   const borrar = async () => {
     const hijas = piezas.filter((x) => x.padre_id === pieza.id).length;
-    if (!window.confirm(`¿Eliminar ${pieza.marca} del proyecto?${hijas ? `\n\nSe eliminarán también las ${hijas} piezas que lleva dentro.` : ''}`)) return;
+    if (!await confirmar(`¿Eliminar ${pieza.marca} del proyecto?${hijas ? `\n\nSe eliminarán también las ${hijas} piezas que lleva dentro.` : ''}`)) return;
     try { await del(`/piezas/${pieza.id}`); toast(`${pieza.marca} quitada.`); onSaved(); onClose(); } catch (e) { toastError(e); }
   };
   const nombre = cat?.designacion || pieza?.catalogo_nombre || pieza?.perfil || pieza?.marca;
   const familia = cat?.familia || pieza?.familia || 'propia';
   return (
     <Sheet title={pieza ? `Pieza ${pieza.marca}` : padre ? `Pieza dentro de ${padre.marca}` : 'Añadir al proyecto'} onClose={onClose} cambios={cambios}
-      footer={<>{pieza ? <button className="btn danger" onClick={borrar}>Eliminar</button> : <button className="btn" onClick={() => { if (confirmarSalida(cambios)) onVolver(); }}><ChevronLeft size={18} />Volver</button>}
+      footer={<>{pieza ? <button className="btn danger" onClick={borrar}>Eliminar</button> : <button className="btn" onClick={() => { confirmarSalida(cambios).then((ok) => { if (ok) onVolver(); }); }}><ChevronLeft size={18} />Volver</button>}
         <button className="btn primary" disabled={busy} onClick={guardar}>{pieza ? 'Guardar' : 'Añadir'}</button></>}>
       <div className="stack">
         <div className="row" style={{ gap: 14 }}>

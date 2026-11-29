@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { useNavigate } from 'react-router-dom';
 import { MoreHorizontal, Copy, LayoutTemplate, ListPlus, Trash2 } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
@@ -55,7 +56,7 @@ function GuardarPlantilla({ obra, onClose }) {
   };
   return (
     <Sheet title="Guardar como plantilla" onClose={onClose} cambios={cambios}
-      footer={<><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={!destino && !nombre.trim()} onClick={guardar}><LayoutTemplate size={17} />Guardar plantilla</button></>}>
+      footer={<><button className="btn" onClick={() => confirmarSalida(cambios).then((ok) => ok && onClose())}>Cancelar</button><button className="btn primary" disabled={!destino && !nombre.trim()} onClick={guardar}><LayoutTemplate size={17} />Guardar plantilla</button></>}>
       <div className="form-grid">
         <div className="full small muted">La plantilla guarda las fases y subfases (con su duración), el checklist y el despiece de piezas. Sirve para crear próximas obras más rápido y modificarlas después.</div>
         {plantillas?.length > 0 && (
@@ -102,7 +103,7 @@ export default function AccionesObra({ obra, onCambio }) {
   const [hoja, setHoja] = useState(null);
   if (!can('obras.editar')) return null;
   const eliminar = async () => {
-    if (!window.confirm(`¿Eliminar el proyecto «${obra.nombre}»?\n\nSe borrarán también sus fases, checklist, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
+    if (!await confirmar(`¿Eliminar el proyecto «${obra.nombre}»?\n\nSe borrarán también sus fases, checklist, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
     try { await del(`/obras/${obra.id}`); toast('Proyecto eliminado.'); nav(urlCliente(obra.cliente)); } catch (e) { toastError(e); }
   };
   return (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Plus, ChevronRight, X, Layers } from './ic.jsx';
 import { useApp } from '../lib/app.jsx';
 import { get, post, put, del, qs } from '../lib/api.js';
@@ -153,7 +154,7 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
   const calculado = longitud > 0 ? pesoPieza / longitud : 0;         // kg por metro lineal de la pieza
   const pesoFinal = conPerfiles ? calculado : (f.parseNum(d.peso) || 0);
   const cambios = inicial !== null && JSON.stringify({ d, comps }) !== inicial;
-  const salir = () => { if (confirmarSalida(cambios)) onClose(); };
+  const salir = () => { confirmarSalida(cambios).then((ok) => { if (ok) onClose(); }); };
   const setC = (i, k, v) => setComps(comps.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const guardar = async () => {
     if (!d.designacion.trim()) return toastError(new Error('Escribe el nombre de la pieza.'));
@@ -168,7 +169,7 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
     } catch (e) { toastError(e); }
   };
   const borrar = async () => {
-    if (!window.confirm(`¿Eliminar la pieza «${pieza.designacion}»?\n\nLas piezas ya añadidas a proyectos no se borran.`)) return;
+    if (!await confirmar(`¿Eliminar la pieza «${pieza.designacion}»?\n\nLas piezas ya añadidas a proyectos no se borran.`)) return;
     try { await del(`/catalogo/${pieza.id}`); toast('Pieza eliminada.'); onSaved?.(null); onClose(); } catch (e) { toastError(e); }
   };
   return (

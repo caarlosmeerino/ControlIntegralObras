@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Link } from 'react-router-dom';
 import { ChevronRight, HardHat, Phone } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
@@ -18,7 +19,7 @@ export function EmpleadoForm({ inicial = {}, onClose, onSaved }) {
   const [foto0] = useState(() => JSON.stringify({ ...e }));
   const cambios = JSON.stringify(e) !== foto0;
   const eliminar = async () => {
-    if (!window.confirm(`¿Eliminar a ${e.nombre}?\n\nSe quitará también de los equipos de los proyectos.`)) return;
+    if (!await confirmar(`¿Eliminar a ${e.nombre}?\n\nSe quitará también de los equipos de los proyectos.`)) return;
     try { await del(`/empleados/${e.id}`); toast(`${e.nombre} eliminado.`); onSaved?.(null); onClose(); } catch (err) { toastError(err); }
   };
   const set = (k) => (ev) => setE({ ...e, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value });
@@ -32,7 +33,7 @@ export function EmpleadoForm({ inicial = {}, onClose, onSaved }) {
   return (
     <Sheet title={e.id ? e.nombre : 'Nuevo empleado'} onClose={onClose}
       cambios={cambios}
-      footer={<>{e.id && <button className="btn danger" onClick={eliminar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{e.id ? 'Guardar' : 'Añadir empleado'}</button></>}>
+      footer={<>{e.id && <button className="btn danger" onClick={eliminar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={() => confirmarSalida(cambios).then((ok) => ok && onClose())}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{e.id ? 'Guardar' : 'Añadir empleado'}</button></>}>
       <div className="form-grid">
         <Field label="Nombre y apellidos" full><input className="input" value={e.nombre} onChange={set('nombre')} autoFocus={!e.id} placeholder="Ej.: Juan Pérez Martín"
           onKeyDown={(ev) => { if (ev.key === 'Enter' && e.nombre.trim()) guardar(); }} /></Field>

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Camera, Paperclip, FileText, Trash2, Download, Image as ImageIcon } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { api, del, qs } from '../lib/api.js';
@@ -50,7 +51,7 @@ export function Galeria({ archivos, onDelete }) {
   const docs = archivos.filter((a) => !a.mime.startsWith('image/'));
   const { can, user, toast, toastError } = useApp();
   const borrar = async (a) => {
-    if (!confirm(`¿Eliminar «${a.nombre}»?`)) return;
+    if (!await confirmar(`¿Eliminar «${a.nombre}»?`)) return;
     try { await del(`/archivos/${a.id}`); toast('Archivo eliminado.'); setVer(null); onDelete?.(); } catch (e) { toastError(e); }
   };
   return (

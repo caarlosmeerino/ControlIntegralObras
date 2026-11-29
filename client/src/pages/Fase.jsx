@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { useParams, Link } from 'react-router-dom';
 import { ChevronLeft, CheckCircle2, Circle, Plus, Trash2, RotateCcw, AlertTriangle, Hammer, Truck, ListChecks } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
@@ -103,7 +104,7 @@ export default function Fase() {
   };
   const completar = async (si) => {
     const pendientes = e.tareas_total - e.tareas_hechas;
-    if (si && pendientes && !window.confirm(`Quedan ${pendientes} casilla(s) sin marcar en el checklist. ¿Confirmar igualmente que la fase está terminada?`)) return;
+    if (si && pendientes && !await confirmar(`Quedan ${pendientes} casilla(s) sin marcar en el checklist. ¿Confirmar igualmente que la fase está terminada?`)) return;
     setBusy(true);
     try { await put(`/etapas/${e.id}/completar`, { completada: si }); toast(si ? `«${e.nombre}» confirmada como terminada.` : `«${e.nombre}» reabierta.`); reload(); }
     catch (er) { toastError(er); } finally { setBusy(false); }

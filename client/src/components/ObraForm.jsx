@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { confirmar } from '../lib/dialogo.jsx';
 import { Plus, Trash2, X, LayoutTemplate } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put, del } from '../lib/api.js';
@@ -41,7 +42,7 @@ export default function ObraForm({ obra, cliente = '', plantillaInicial = '', on
   const setFase = (i, cambio) => setFases(fases.map((x, j) => (j === i ? { ...x, ...cambio } : x)));
   const setSub = (i, k, cambio) => setFase(i, { subfases: fases[i].subfases.map((y, m) => (m === k ? { ...y, ...cambio } : y)) });
 
-  const salir = () => { if (confirmarSalida(cambios)) onClose(); };
+  const salir = () => { confirmarSalida(cambios).then((ok) => { if (ok) onClose(); }); };
   const guardar = async (e) => {
     e?.preventDefault();
     if (!d.nombre.trim() || !d.cliente.trim()) return toastError(new Error('Indica al menos el nombre del proyecto y el cliente.'));
@@ -62,7 +63,7 @@ export default function ObraForm({ obra, cliente = '', plantillaInicial = '', on
     } catch (er) { toastError(er); } finally { setBusy(false); }
   };
   const eliminar = async () => {
-    if (!window.confirm(`¿Eliminar el proyecto «${obra.nombre}»?\n\nSe borrarán también sus fases, checklist, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
+    if (!await confirmar(`¿Eliminar el proyecto «${obra.nombre}»?\n\nSe borrarán también sus fases, checklist, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
     try { await del(`/obras/${obra.id}`); toast('Proyecto eliminado.'); onClose(); onEliminado?.(); } catch (er) { toastError(er); }
   };
 
@@ -104,7 +105,7 @@ export default function ObraForm({ obra, cliente = '', plantillaInicial = '', on
                 <div className="row" style={{ gap: 8 }}>
                   <span className="fase-num">{i + 1}</span>
                   <input className="input fase-nombre" value={x.nombre} onChange={(e) => setFase(i, { nombre: e.target.value })} placeholder={`Fase ${i + 1}`} aria-label={`Nombre de la fase ${i + 1}`} />
-                  {fases.length > 1 && <button type="button" className="btn ghost icon danger" onClick={() => { if (x.id && !window.confirm(`¿Quitar «${x.nombre}»? Se borrarán sus subfases y su checklist.`)) return; setFases(fases.filter((_, j) => j !== i)); }} aria-label={`Quitar ${x.nombre}`}><Trash2 size={18} /></button>}
+                  {fases.length > 1 && <button type="button" className="btn ghost icon danger" onClick={async () => { if (x.id && !await confirmar(`¿Quitar «${x.nombre}»? Se borrarán sus subfases y su checklist.`)) return; setFases(fases.filter((_, j) => j !== i)); }} aria-label={`Quitar ${x.nombre}`}><Trash2 size={18} /></button>}
                 </div>
                 {x.subfases.length ? (
                   <>
