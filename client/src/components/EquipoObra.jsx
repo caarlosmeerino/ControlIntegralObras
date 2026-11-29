@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, Phone, UserPlus, Check, X } from 'lucide-react';
+import { Plus, Phone, UserPlus, Check, X } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { get, post, put, del } from '../lib/api.js';
 import { Loading, Sheet, Empty } from './ui.jsx';

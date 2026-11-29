@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { get, post, setUnauthorizedHandler, sincronizar, pendientes } from './api.js';
 import { precargar, borrarCopiaLocal, ultimaPrecarga } from './offline.js';
-import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Info, X } from '../components/ic.jsx';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);

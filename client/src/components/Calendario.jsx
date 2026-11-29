@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from './ic.jsx';
 import { useData } from '../lib/app.jsx';
 import { qs } from '../lib/api.js';
 import { semanaISO, lunesDeSemana, masDias, MESES, DIAS, estadoEtapa, colorCliente, pastelObra } from '../lib/obra.js';

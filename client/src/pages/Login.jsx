@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LogIn, Eye, EyeOff } from 'lucide-react';
+import { LogIn, Eye, EyeOff } from '../components/ic.jsx';
 import { post } from '../lib/api.js';
 import { PerfilH } from '../components/iconos.jsx';
 import { useApp } from '../lib/app.jsx';

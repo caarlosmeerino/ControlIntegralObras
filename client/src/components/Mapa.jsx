@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigation, Map as MapIcon, ExternalLink, Copy, MapPin } from 'lucide-react';
+import { Navigation, Map as MapIcon, ExternalLink, Copy, MapPin } from './ic.jsx';
 import { Sheet, ActionSheet } from './ui.jsx';
 import { useApp } from '../lib/app.jsx';
 import * as f from '../lib/format.js';

@@ -1,135 +1,160 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { WifiOff, RefreshCw, CloudDownload, CalendarDays, Boxes, Users, HardHat, ChevronRight, UserRound, Moon, Sun, DatabaseBackup, LogOut, ListChecks, LayoutTemplate } from 'lucide-react';
+import {
+  WifiOff, RefreshCw, CloudDownload, CalendarDays, Boxes, Users, HardHat, UserRound, Moon, Sun, DatabaseBackup, LogOut,
+  LayoutTemplate, Checklist, PanelCerrar, PanelAbrir, ChevronRight, X, UsuariosIco,
+} from './ic.jsx';
 import * as Ic from './iconos.jsx';
 import { bloquearScroll } from './ui.jsx';
-import { useApp } from '../lib/app.jsx';
+import { useApp, useData } from '../lib/app.jsx';
+import { obraRetrasada, ACTIVAS } from '../lib/obra.js';
 import { ROLES } from '../lib/format.js';
 
 const iniciales = (n) => String(n || '?').split(' ').map((x) => x[0]).slice(0, 2).join('').toUpperCase();
-
-/** Contenido del menú de cuenta (igual en el desplegable del ordenador y en la hoja del móvil) */
 const hace = (t) => {
-  if (!t) return 'todavía no';
+  if (!t) return 'sin descargar';
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} días`;
+  return m < 1 ? 'ahora mismo' : m < 60 ? `hace ${m} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : `hace ${Math.round(m / 1440)} d`;
 };
+const leerPlegado = () => { try { return localStorage.getItem('cio-menu-plegado') === '1'; } catch { return false; } };
 
-function MenuCuenta({ onIr, cerrar }) {
-  const { user, can, logout, tema, setTema, precarga, actualizarSinConexion, cola } = useApp();
-  const [descargando, setDescargando] = useState(false);
-  const oscuro = tema === 'dark' || (tema === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-  const fila = (I, color, texto, onClick, extra) => (
-    <button type="button" className="mc-fila" onClick={onClick}>
-      <span className="mc-icono" style={{ background: color }}><I size={17} strokeWidth={2.2} /></span>
-      <span className="grow">{texto}</span>{extra ?? <ChevronRight size={17} className="mc-chev" />}
-    </button>
+/** Secciones del menú (principales y de gestión), con avisos */
+function useSecciones() {
+  const { can, cola } = useApp();
+  const loc = useLocation();
+  const { data: obras } = useData('/obras');
+  const retraso = (obras || []).filter((o) => ACTIVAS.includes(o.estado) && obraRetrasada(o)).length;
+  const en = (...p) => p.some((x) => loc.pathname.startsWith(x));
+  const principales = [
+    { to: '/', label: 'Planning', icon: CalendarDays, on: loc.pathname === '/' || en('/planning', '/clientes', '/obras'), aviso: retraso ? `${retraso} con retraso` : '' },
+    { to: '/pendiente', label: 'Pendiente', icon: Checklist, on: en('/pendiente'), aviso: cola ? `${cola} sin enviar` : '' },
+    { to: '/piezas', label: 'Piezas', icon: Boxes, on: en('/piezas') },
+    ...(can('personal.ver') ? [{ to: '/empleados', label: 'Empleados', icon: HardHat, on: en('/empleados') }] : []),
+  ];
+  const gestion = [
+    { to: '/plantillas', label: 'Plantillas', icon: LayoutTemplate, on: en('/plantillas') },
+    ...(can('usuarios.admin') ? [{ to: '/usuarios', label: 'Usuarios', icon: UsuariosIco, on: en('/usuarios') }] : []),
+    ...(can('sistema.admin') ? [{ to: '/sistema', label: 'Copias de seguridad', icon: DatabaseBackup, on: en('/sistema') }] : []),
+  ];
+  return { principales, gestion };
+}
+
+function Enlace({ s, plegado, onClick }) {
+  return (
+    <NavLink to={s.to} className={`nav-item ${s.on ? 'on' : ''}`} aria-current={s.on ? 'page' : undefined} title={plegado ? s.label : undefined} onClick={onClick}>
+      <span className="nav-ico"><s.icon size={21} />{s.aviso && <i className="nav-punto" aria-hidden="true" />}</span>
+      <span className="nav-txt">{s.label}</span>
+      {s.aviso && !plegado && <span className="nav-aviso">{s.aviso}</span>}
+    </NavLink>
   );
+}
+
+/** Acciones de cuenta: datos sin conexión, modo oscuro, mi cuenta y salir */
+function Utilidades({ plegado, onIr }) {
+  const { user, logout, tema, setTema, precarga, actualizarSinConexion } = useApp();
+  const oscuro = tema === 'dark' || (tema === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const [bajando, setBajando] = useState(false);
   return (
     <>
-      <button type="button" className="mc-perfil" onClick={() => onIr('/perfil')}>
-        <span className="mc-avatar">{iniciales(user.nombre)}</span>
-        <span className="grow"><b>{user.nombre}</b><small>{ROLES[user.rol]} · {user.username}</small></span>
-        <ChevronRight size={17} className="mc-chev" />
+      <button type="button" className="nav-item" title={plegado ? 'Datos sin conexión' : undefined}
+        onClick={async () => { setBajando(true); await actualizarSinConexion(); setBajando(false); }}>
+        <span className="nav-ico"><CloudDownload size={21} /></span>
+        <span className="nav-txt nav-dos">Datos sin conexión<small>{bajando ? "Descargando…" : precarga ? `Actualizados ${hace(precarga)}` : "Toca para descargar"}</small></span>
       </button>
-      <div className="mc-grupo">
-        {fila(UserRound, '#007aff', 'Mi cuenta y contraseña', () => onIr('/perfil'))}
-        {fila(CloudDownload, '#34c759', 'Datos sin conexión', async () => { setDescargando(true); await actualizarSinConexion(); setDescargando(false); },
-          <span className="mc-extra">{descargando ? 'Descargando…' : `${cola ? `${cola} pendiente(s) · ` : ''}${hace(precarga)}`}</span>)}
-        {fila(LayoutTemplate, '#ff9500', 'Plantillas de obra', () => onIr('/plantillas'))}
-        {can('usuarios.admin') && fila(Users, '#5856d6', 'Usuarios', () => onIr('/usuarios'))}
-        {can('sistema.admin') && fila(DatabaseBackup, '#34c759', 'Copias de seguridad', () => onIr('/sistema'))}
-        {fila(oscuro ? Sun : Moon, '#8e8e93', 'Modo oscuro', () => setTema(oscuro ? 'light' : 'dark'),
-          <span className={`mc-switch ${oscuro ? 'on' : ''}`} aria-hidden="true"><i /></span>)}
-      </div>
-      <div className="mc-grupo">
-        <button type="button" className="mc-fila mc-salir" onClick={() => { cerrar(); logout(); }}>
-          <span className="mc-icono" style={{ background: '#ff3b30' }}><LogOut size={17} strokeWidth={2.2} /></span>
-          <span className="grow">Cerrar sesión</span>
+      <button type="button" className="nav-item" onClick={() => setTema(oscuro ? 'light' : 'dark')} title={plegado ? (oscuro ? 'Modo claro' : 'Modo oscuro') : undefined}>
+        <span className="nav-ico">{oscuro ? <Sun size={21} /> : <Moon size={21} />}</span>
+        <span className="nav-txt">Modo oscuro</span>
+        {!plegado && <span className={`interruptor ${oscuro ? 'on' : ''}`} aria-hidden="true"><i /></span>}
+      </button>
+      <div className="nav-usuario">
+        <button type="button" className="nav-yo" onClick={() => onIr('/perfil')} title={plegado ? `${user.nombre} · Mi cuenta` : 'Mi cuenta'}>
+          <span className="avatar-nav">{iniciales(user.nombre)}</span>
+          <span className="nav-txt"><b>{user.nombre}</b><small>{ROLES[user.rol]}</small></span>
         </button>
+        <button type="button" className="nav-salir" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={19} /></button>
       </div>
     </>
   );
 }
 
 export default function Layout() {
-  const { user, can, online, cola } = useApp();
+  const { user, online, cola } = useApp();
   const loc = useLocation();
   const nav = useNavigate();
-  const [menu, setMenu] = useState(false);
-  const pop = useRef(null);
-  useEffect(() => { setMenu(false); window.scrollTo(0, 0); }, [loc.pathname]);
-  const movil = () => window.matchMedia('(max-width: 760px)').matches;
+  const { principales, gestion } = useSecciones();
+  const [plegado, setPlegado] = useState(leerPlegado);
+  const [panel, setPanel] = useState(false);
+  useEffect(() => { setPanel(false); window.scrollTo(0, 0); }, [loc.pathname]);
   useEffect(() => {
-    if (!menu) return undefined;
-    const k = (e) => e.key === 'Escape' && setMenu(false);
-    const fuera = (e) => { if (!movil() && pop.current && !pop.current.contains(e.target) && !e.target.closest('.avatar-menu')) setMenu(false); };
-    document.addEventListener('keydown', k); document.addEventListener('mousedown', fuera);
-    const m = movil(); if (m) bloquearScroll(1);
-    return () => { document.removeEventListener('keydown', k); document.removeEventListener('mousedown', fuera); if (m) bloquearScroll(-1); };
-  }, [menu]);
-
-  const enPlanning = loc.pathname === '/' || ['/planning', '/clientes', '/obras'].some((p) => loc.pathname.startsWith(p));
-  const secciones = [
-    { to: '/', label: 'Planning', icon: CalendarDays, on: enPlanning },
-    { to: '/pendiente', label: 'Pendiente', icon: ListChecks, on: loc.pathname.startsWith('/pendiente') },
-    { to: '/piezas', label: 'Piezas', icon: Boxes, on: loc.pathname.startsWith('/piezas') },
-    ...(can('personal.ver') ? [{ to: '/empleados', label: 'Empleados', icon: HardHat, on: loc.pathname.startsWith('/empleados') }] : []),
-  ];
-  const ir = (to) => { setMenu(false); nav(to); };
+    if (!panel) return undefined;
+    const k = (e) => e.key === 'Escape' && setPanel(false);
+    document.addEventListener('keydown', k); bloquearScroll(1);
+    return () => { document.removeEventListener('keydown', k); bloquearScroll(-1); };
+  }, [panel]);
+  const plegar = () => { const v = !plegado; setPlegado(v); try { localStorage.setItem('cio-menu-plegado', v ? '1' : '0'); } catch { /* */ } };
+  const ir = (to) => { setPanel(false); nav(to); };
+  const actual = [...principales, ...gestion].find((s) => s.on);
 
   return (
-    <div className="app">
-      {(!online || cola > 0) && (
-        <div className={`offline ${online ? 'enviando' : ''}`} role="status">
-          {!online ? <WifiOff size={16} /> : <RefreshCw size={16} className="girando" />}
-          <span>{!online ? 'Sin conexión' : 'Enviando cambios…'}{cola > 0 ? ` · ${cola} ${cola === 1 ? 'cambio pendiente' : 'cambios pendientes'} de enviar` : ' · los cambios se guardan en el móvil'}</span>
-        </div>
-      )}
-
-      <header className="barra no-print">
-        <div className="barra-fila">
-          <NavLink to="/" className="marca-app" aria-label="Inicio">
-            <span className="app-icon"><Ic.PerfilH size={18} /></span>
-            <span className="marca-txt"><b>Control Integral</b><small>Obras</small></span>
+    <div className={`app app-nav ${plegado ? 'plegado' : ''}`}>
+      {/* ---------- Ordenador: menú lateral ---------- */}
+      <aside className="lateral no-print" aria-label="Menú principal">
+        <div className="lat-cab">
+          <NavLink to="/" className="lat-marca" aria-label="Inicio" title="Control Integral">
+            <span className="app-icon"><Ic.PerfilH size={19} /></span>
+            <span className="nav-txt"><b>Control Integral</b><small>Obras</small></span>
           </NavLink>
-          <nav className="barra-nav" aria-label="Secciones">
-            {secciones.map((s) => (
-              <NavLink key={s.to} to={s.to} className={`barra-link ${s.on ? 'on' : ''}`} aria-current={s.on ? 'page' : undefined}>
-                <s.icon size={18} strokeWidth={2} />{s.label}
-              </NavLink>
-            ))}
-          </nav>
-          <button type="button" className={`avatar-menu ${menu ? 'abierto' : ''}`} onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu} aria-label="Mi cuenta">
-            <span className="mc-avatar peq">{iniciales(user.nombre)}</span>
-            <span className="avatar-txt"><b>{user.nombre.split(' ')[0]}</b><small>{ROLES[user.rol]}</small></span>
+          <button type="button" className="lat-plegar" onClick={plegar} aria-label={plegado ? 'Desplegar menú' : 'Plegar menú'} title={plegado ? 'Desplegar menú' : 'Plegar menú'}>
+            {plegado ? <ChevronRight size={16} strokeWidth={2.4} /> : <PanelCerrar size={17} />}
           </button>
         </div>
-      </header>
+        <nav className="lat-grupo">{principales.map((s) => <Enlace key={s.to} s={s} plegado={plegado} />)}</nav>
+        <div className="lat-sep" />
+        <nav className="lat-grupo">
+          {!plegado && <div className="lat-titulo">Gestión</div>}
+          {gestion.map((s) => <Enlace key={s.to} s={s} plegado={plegado} />)}
+        </nav>
+        <div className="grow" />
+        <div className="lat-grupo"><Utilidades plegado={plegado} onIr={ir} /></div>
+      </aside>
 
-      <main className="content"><Outlet /></main>
-
-      {/* Barra de pestañas inferior en el móvil */}
-      <nav className="tabbar no-print" aria-label="Secciones">
-        {secciones.map((s) => (
-          <NavLink key={s.to} to={s.to} className={`tab ${s.on ? 'on' : ''}`} aria-current={s.on ? 'page' : undefined}>
-            <s.icon size={24} strokeWidth={s.on ? 2.3 : 1.8} /><span>{s.label}</span>
-          </NavLink>
-        ))}
-        <button type="button" className={`tab ${menu || ['/perfil', '/sistema', '/usuarios', '/plantillas'].some((p) => loc.pathname.startsWith(p)) ? 'on' : ''}`} onClick={() => setMenu(true)} aria-label="Mi cuenta">
-          <span className="mc-avatar mini">{iniciales(user.nombre)}</span><span>Cuenta</span>
+      {/* ---------- Móvil: barra flotante de cristal ---------- */}
+      <header className="flotante no-print">
+        <NavLink to="/" className="flot-logo" aria-label="Inicio"><span className="app-icon"><Ic.PerfilH size={17} /></span></NavLink>
+        <nav className="flot-nav" aria-label="Secciones">
+          {principales.map((s) => (
+            <NavLink key={s.to} to={s.to} className={`flot-item ${s.on ? 'on' : ''}`} aria-current={s.on ? 'page' : undefined} aria-label={s.label}>
+              <span className="nav-ico"><s.icon size={21} />{s.aviso && <i className="nav-punto" aria-hidden="true" />}</span>
+              <span className="flot-txt">{s.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        <button type="button" className={`flot-yo ${panel || gestion.some((s) => s.on) || loc.pathname.startsWith('/perfil') ? 'on' : ''}`} onClick={() => setPanel(!panel)} aria-label="Más opciones y cuenta" aria-expanded={panel}>
+          {panel ? <X size={20} /> : <span className="avatar-nav">{iniciales(user.nombre)}</span>}
+          {cola > 0 && !panel && <i className="nav-punto" aria-hidden="true" />}
         </button>
-      </nav>
-
-      {menu && (
-        <div className="menu-capa" onMouseDown={(e) => e.target === e.currentTarget && setMenu(false)}>
-          <div className="menu-cuenta" ref={pop} role="menu" aria-label="Mi cuenta">
-            <div className="mc-grabber" />
-            <MenuCuenta onIr={ir} cerrar={() => setMenu(false)} />
-            <button type="button" className="mc-cerrar" onClick={() => setMenu(false)}>Cerrar</button>
+      </header>
+      {panel && (
+        <div className="flot-capa" onMouseDown={(e) => e.target === e.currentTarget && setPanel(false)}>
+          <div className="flot-panel" role="dialog" aria-label="Más opciones">
+            <div className="lat-titulo">Gestión</div>
+            {gestion.map((s) => <Enlace key={s.to} s={s} onClick={() => setPanel(false)} />)}
+            <div className="lat-sep" />
+            <button type="button" className="nav-item" onClick={() => ir('/perfil')}><span className="nav-ico"><UserRound size={21} /></span><span className="nav-txt">Mi cuenta y contraseña</span></button>
+            <Utilidades onIr={ir} />
           </div>
         </div>
       )}
+
+      <div className="principal">
+        {(!online || cola > 0) && (
+          <div className={`offline ${online ? 'enviando' : ''}`} role="status">
+            {!online ? <WifiOff size={16} /> : <RefreshCw size={16} className="girando" />}
+            <span>{!online ? 'Sin conexión' : 'Enviando cambios…'}{cola > 0 ? ` · ${cola} ${cola === 1 ? 'cambio pendiente' : 'cambios pendientes'} de enviar` : ' · los cambios se guardan en el móvil'}</span>
+          </div>
+        )}
+        <main className="content"><Outlet /></main>
+      </div>
     </div>
   );
 }

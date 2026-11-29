@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Plus, Trash2, X, LayoutTemplate } from 'lucide-react';
+import { Plus, Trash2, X, LayoutTemplate } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put, del } from '../lib/api.js';
 import { Sheet, Field, Selector, confirmarSalida } from './ui.jsx';

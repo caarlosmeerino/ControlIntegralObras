@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronRight, HardHat, Phone } from 'lucide-react';
+import { ChevronRight, HardHat, Phone } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put, del } from '../lib/api.js';
 import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty, confirmarSalida } from '../components/ui.jsx';

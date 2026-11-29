@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera, Paperclip, FileText, Trash2, Download, Image as ImageIcon } from 'lucide-react';
+import { Camera, Paperclip, FileText, Trash2, Download, Image as ImageIcon } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { api, del, qs } from '../lib/api.js';
 import { Loading, Empty, Sheet } from './ui.jsx';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, MapPin, Home, Route, Building2, Store, PenLine, Map as MapIcon } from 'lucide-react';
+import { ChevronRight, MapPin, Home, Route, Building2, Store, PenLine, Map as MapIcon } from './ic.jsx';
 import { get, qs } from '../lib/api.js';
 import { bloquearScroll } from './ui.jsx';
 import { MapaSheet } from './Mapa.jsx';

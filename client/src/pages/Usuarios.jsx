@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight, Users, Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { ChevronRight, Users, Eye, EyeOff, RefreshCw } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put } from '../lib/api.js';
 import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty, confirmarSalida } from '../components/ui.jsx';

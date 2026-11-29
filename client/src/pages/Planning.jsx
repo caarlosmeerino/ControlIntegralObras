@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, Flag, PlayCircle, Circle, CheckCircle2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CalendarDays, AlertTriangle, Flag, PlayCircle, Circle, CheckCircle2, X } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { qs, put } from '../lib/api.js';
 import { Loading, ErrorBox, Status, Empty, Cabecera, Selector, Seg } from '../components/ui.jsx';

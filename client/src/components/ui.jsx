@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { X, CheckCircle2, Clock, AlertOctagon, Circle, Inbox, AlertTriangle, RefreshCw, Minus, Plus, Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { X, CheckCircle2, Clock, AlertOctagon, Circle, Inbox, AlertTriangle, RefreshCw, Minus, Plus, Check, ChevronDown, SlidersHorizontal } from './ic.jsx';
 import * as f from '../lib/format.js';
 
 export const Loading = () => <div className="spinner" role="status" aria-label="Cargando" />;

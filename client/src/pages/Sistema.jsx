@@ -1,4 +1,4 @@
-import { Database, Download, HardDrive, ShieldCheck, MapPin } from 'lucide-react';
+import { Database, Download, HardDrive, ShieldCheck, MapPin } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post } from '../lib/api.js';
 import { Loading, ErrorBox, Kpi, Empty, BotonMas, Cabecera, IconoIniciales } from '../components/ui.jsx';

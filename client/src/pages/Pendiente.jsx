@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, Circle, CheckCircle2, ListChecks, X, Package, Hammer, Truck, FileDown } from 'lucide-react';
+import { ChevronRight, Circle, CheckCircle2, ListChecks, X, Package, Hammer, Truck, FileDown } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { qs, put } from '../lib/api.js';
 import { Loading, ErrorBox, Empty, Cabecera, IconoIniciales, Selector, Status } from '../components/ui.jsx';

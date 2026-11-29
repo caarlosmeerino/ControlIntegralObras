@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ChevronLeft, CheckCircle2, Circle, Plus, Trash2, RotateCcw, AlertTriangle, Hammer, Truck, ListChecks } from 'lucide-react';
+import { ChevronLeft, CheckCircle2, Circle, Plus, Trash2, RotateCcw, AlertTriangle, Hammer, Truck, ListChecks } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put, del } from '../lib/api.js';
 import { Loading, ErrorBox, Status, Ring, Cabecera } from '../components/ui.jsx';

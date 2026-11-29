@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Plus, PackagePlus, ChevronLeft, Check, Layers, CornerDownRight } from 'lucide-react';
+import { Plus, PackagePlus, ChevronLeft, Check, Layers, CornerDownRight } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { get, post, put, del, qs } from '../lib/api.js';
 import { Loading, Sheet, Field, Stepper, Empty, Selector, confirmarSalida } from './ui.jsx';

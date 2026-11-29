@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FileDown, Check } from 'lucide-react';
+import { FileDown, Check } from './ic.jsx';
 import { Sheet, Field, Selector } from './ui.jsx';
 import { qs } from '../lib/api.js';
 import * as f from '../lib/format.js';

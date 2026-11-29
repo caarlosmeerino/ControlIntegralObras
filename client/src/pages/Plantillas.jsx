@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutTemplate, Plus, Pencil, Trash2 } from 'lucide-react';
+import { LayoutTemplate, Plus, Pencil, Trash2 } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { put, del } from '../lib/api.js';
 import { Loading, ErrorBox, Empty, Cabecera, IconoIniciales, Sheet, Field, confirmarSalida } from '../components/ui.jsx';

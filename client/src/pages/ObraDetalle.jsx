@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil, MapPin, Navigation, CalendarDays, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, MapPin, Navigation, CalendarDays, CheckCircle2 } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { Loading, ErrorBox, Tabs, Status, Bar, BotonMas, Cabecera, IconoIniciales } from '../components/ui.jsx';
 import PiezasProyecto from '../components/PiezasProyecto.jsx';

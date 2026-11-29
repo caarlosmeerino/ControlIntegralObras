@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronRight, Plus } from 'lucide-react';
+import { Check, ChevronRight, Plus } from './ic.jsx';
 import { get } from '../lib/api.js';
 import { bloquearScroll } from './ui.jsx';
 import { Lupa } from './iconos.jsx';

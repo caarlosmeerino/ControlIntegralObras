@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Plus, ChevronRight, ChevronLeft, Trash2 } from 'lucide-react';
+import { Plus, ChevronRight, ChevronLeft, Trash2 } from '../components/ic.jsx';
 import { del } from '../lib/api.js';
 import { useApp, useData } from '../lib/app.jsx';
 import { Loading, ErrorBox, Empty, Status, Selector, BotonMas, Cabecera } from '../components/ui.jsx';

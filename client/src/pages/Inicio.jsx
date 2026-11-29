@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { ChevronRight, CalendarDays } from 'lucide-react';
+import { ChevronRight, CalendarDays } from '../components/ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { Loading, ErrorBox, Empty, BotonMas, Cabecera, IconoIniciales } from '../components/ui.jsx';
 import { Lupa } from '../components/iconos.jsx';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MoreHorizontal, Copy, LayoutTemplate, ListPlus, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Copy, LayoutTemplate, ListPlus, Trash2 } from './ic.jsx';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put, del } from '../lib/api.js';
 import { ActionSheet, Sheet, Field, Selector, confirmarSalida } from './ui.jsx';

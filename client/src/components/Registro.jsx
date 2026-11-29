@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ChevronRight, X, Layers } from 'lucide-react';
+import { Plus, ChevronRight, X, Layers } from './ic.jsx';
 import { useApp } from '../lib/app.jsx';
 import { get, post, put, del, qs } from '../lib/api.js';
 import { Sheet, Field, Selector, Empty, BotonMas, Cabecera, Tabs, confirmarSalida } from './ui.jsx';

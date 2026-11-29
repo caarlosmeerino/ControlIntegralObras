@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { KeyRound, Moon, Sun, MonitorSmartphone, Download } from 'lucide-react';
+import { KeyRound, Moon, Sun, MonitorSmartphone, Download } from '../components/ic.jsx';
 import { useApp } from '../lib/app.jsx';
 import { post } from '../lib/api.js';
 import { Field, Selector, Cabecera, IconoIniciales } from '../components/ui.jsx';
