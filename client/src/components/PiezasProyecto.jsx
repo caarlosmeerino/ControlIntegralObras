@@ -67,7 +67,8 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
   const pesoBase = cat ? Number(cat.peso) : (unidad === 'm' && pieza.ml_unitario ? pieza.peso_unitario_kg / pieza.ml_unitario : unidad === 'm2' && pieza.m2_unitario ? pieza.peso_unitario_kg / pieza.m2_unitario : pieza.peso_unitario_kg);
   const [marca, setMarca] = useState(pieza?.marca || (padre ? (() => { const u = new Set(piezas.map((x) => x.marca)); let n = 1; while (u.has(`${padre.marca}.${n}`)) n++; return `${padre.marca}.${n}`; })() : siguienteMarca(piezas, cat?.familia)));
   const [cantidad, setCantidad] = useState(pieza?.cantidad || 1);
-  const [medida, setMedida] = useState(pieza ? String((unidad === 'm' ? pieza.ml_unitario : unidad === 'm2' ? pieza.m2_unitario : 0) || '').replace('.', ',') : '');
+  const [medida, setMedida] = useState(pieza ? String((unidad === 'm' ? pieza.ml_unitario : unidad === 'm2' ? pieza.m2_unitario : 0) || '').replace('.', ',')
+    : (unidad === 'm' && (String(cat?.dimensiones || '').match(/^\s*([\d.,]+)\s*m\b/) || [])[1]) || '');
   const [plano, setPlano] = useState(pieza?.plano || '');
   const [obs, setObs] = useState(pieza?.observaciones || '');
   const [etapa, setEtapa] = useState(pieza ? (pieza.etapa_id || '') : (etapaInicial || ''));
@@ -122,7 +123,7 @@ function Configurar({ obraId, pieza, item, piezas, etapas = [], etapaInicial, pa
         </div>
         {perfiles.length > 0 && (
           <div className="perfiles-pieza">
-            <div className="seccion-mini"><Layers size={14} />Perfiles que lleva {unidad === 'ud' ? 'cada pieza' : unidad === 'm' ? 'cada metro' : 'cada m²'}</div>
+            <div className="seccion-mini"><Layers size={14} />Perfiles que lleva la pieza{cat?.dimensiones ? ` (${cat.dimensiones})` : ''}</div>
             {perfiles.map((c) => <div key={c.id} className="small">{f.num(c.cantidad, Number.isInteger(Number(c.cantidad)) ? 0 : 2)} × {c.designacion}{Number(c.medida) ? ` de ${f.num(c.medida, 2)} ${c.unidad === 'm2' ? 'm²' : 'm'}` : ''}</div>)}
           </div>
         )}

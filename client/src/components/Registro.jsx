@@ -111,7 +111,7 @@ export function ListaFabricadas({ onElegir, recargar = 0, autoFocus, accesorio }
               <IconoPieza familia="propia" />
               <span className="grow" style={{ minWidth: 0 }}>
                 <span className="picker-nombre">{p.designacion}</span>
-                <span className="picker-sub">{[`${f.num(p.peso, 2)} ${p.unidad === 'm' ? 'kg/ml' : p.unidad === 'm2' ? 'kg/m²' : 'kg/ud'}`, p.dimensiones, p.n_componentes ? `lleva ${p.n_componentes} ${p.n_componentes === 1 ? 'perfil' : 'perfiles'}` : 'sin perfiles'].filter(Boolean).join(' · ')}</span>
+                <span className="picker-sub">{[`${f.num(p.peso, 2)} ${p.unidad === 'm' ? 'kg/ml' : p.unidad === 'm2' ? 'kg/m²' : 'kg/ud'}`, p.dimensiones ? `pieza de ${p.dimensiones}` : '', p.n_componentes ? `lleva ${p.n_componentes} ${p.n_componentes === 1 ? 'perfil' : 'perfiles'}` : 'sin perfiles'].filter(Boolean).join(' · ')}</span>
               </span>
               {accesorio ? accesorio(p) : <ChevronRight size={18} className="muted" />}
             </button>
@@ -133,7 +133,9 @@ const pesoComp = (c) => (c.unidad === 'ud' ? Number(c.peso) : Number(c.peso) * (
 /** Alta / edición de una pieza fabricada: nombre, unidad, dimensiones y perfiles que lleva (peso calculado) */
 export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
   const { toast, toastError } = useApp();
-  const [d, setD] = useState(pieza ? { ...pieza, unidad: 'm', peso: String(pieza.peso).replace('.', ',') } : { designacion: '', familia: 'propia', unidad: 'm', peso: '', dimensiones: '' });
+  const [d, setD] = useState(pieza
+    ? { ...pieza, unidad: 'm', peso: String(pieza.peso).replace('.', ','), longitud: (String(pieza.dimensiones || '').match(/^\s*([\d.,]+)\s*m\b/) || [])[1] || '' }
+    : { designacion: '', familia: 'propia', unidad: 'm', peso: '', dimensiones: '', longitud: '' });
   const [comps, setComps] = useState(pieza ? null : []);
   const [elegir, setElegir] = useState(false);
   const [inicial, setInicial] = useState(null);
@@ -145,16 +147,19 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
     }).catch(() => setComps([]));
   }, []);
   const U = UNIDADES.find((x) => x.value === d.unidad) || UNIDADES[0];
-  const calculado = (comps || []).reduce((s, c) => s + pesoComp(c), 0);
+  const pesoPieza = (comps || []).reduce((s, c) => s + pesoComp(c), 0); // peso total de la pieza con sus perfiles
   const conPerfiles = (comps || []).length > 0;
+  const longitud = f.parseNum(String(d.longitud || '')) || 0;
+  const calculado = longitud > 0 ? pesoPieza / longitud : 0;         // kg por metro lineal de la pieza
   const pesoFinal = conPerfiles ? calculado : (f.parseNum(d.peso) || 0);
   const cambios = inicial !== null && JSON.stringify({ d, comps }) !== inicial;
   const salir = () => { if (confirmarSalida(cambios)) onClose(); };
   const setC = (i, k, v) => setComps(comps.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const guardar = async () => {
     if (!d.designacion.trim()) return toastError(new Error('Escribe el nombre de la pieza.'));
+    if (conPerfiles && !longitud) return toastError(new Error('Indica la longitud de la pieza (m) para calcular su peso por metro lineal.'));
     try {
-      const body = { designacion: d.designacion, familia: 'propia', unidad: 'm', dimensiones: d.dimensiones || '', peso: Math.round(pesoFinal * 1000) / 1000 };
+      const body = { designacion: d.designacion, familia: 'propia', unidad: 'm', dimensiones: longitud ? `${String(d.longitud).trim()} m` : '', peso: Math.round(pesoFinal * 1000) / 1000 };
       const r = pieza ? await put(`/catalogo/${pieza.id}`, body) : await post('/catalogo', body);
       if (comps && (comps.length || pieza)) {
         await put(`/catalogo/${r.id}/componentes`, { componentes: comps.map((c) => ({ hijo_id: c.hijo_id, cantidad: f.parseNum(String(c.cantidad)) || 1, medida: f.parseNum(String(c.medida)) || 0 })) });
@@ -171,11 +176,13 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
       footer={<>{pieza && <button className="btn danger" onClick={borrar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={salir}>Cancelar</button><button className="btn primary" onClick={guardar}>Guardar</button></>}>
       <div className="form-grid">
         <Field label="Nombre de la pieza" full><input className="input" value={d.designacion} onChange={(e) => setD({ ...d, designacion: e.target.value })} placeholder="Ej.: Pórtico P-1, Barandilla tipo A, Placa base 300x300" autoFocus={!pieza} /></Field>
-        <Field label="Dimensiones (opcional)" full><input className="input" value={d.dimensiones || ''} onChange={(e) => setD({ ...d, dimensiones: e.target.value })} placeholder="Ej.: 12 m de luz, 1,10 m de alto…" /></Field>
+        <Field label="Longitud de la pieza" full hint="Se usa para pasar el peso total de la pieza a kg por metro lineal.">
+          <label className="medida"><input className="input" inputMode="decimal" value={d.longitud} onChange={(e) => setD({ ...d, longitud: e.target.value })} placeholder="Ej.: 6" /><em>m</em></label>
+        </Field>
 
         <div className="form-seccion full">Perfiles que lleva</div>
         <div className="full">
-          <div className="small muted mb-s">Indica los perfiles que lleva <b>cada metro lineal</b> de pieza: cuántos y de qué longitud. El peso por metro lineal se calcula solo; en la obra pondrás la longitud de cada pieza.</div>
+          <div className="small muted mb-s">Indica todos los perfiles que lleva <b>la pieza completa</b>: cuántos y de qué longitud. El peso total se divide entre la longitud de la pieza para obtener los kg por metro lineal.</div>
           {comps === null ? <div className="spinner" /> : (
             <div className="comps-lista">
               {comps.map((c, i) => (
@@ -184,7 +191,7 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
                   <div className="grow" style={{ minWidth: 0 }}>
                     <div className="strong small">{c.designacion} <span className="muted xs">· {pesoTxt(c)}</span></div>
                     <div className="comp-campos">
-                      <label><span>Cantidad por metro</span><input className="input" inputMode="decimal" value={c.cantidad} onChange={(e) => setC(i, 'cantidad', e.target.value)} /></label>
+                      <label><span>Cantidad</span><input className="input" inputMode="decimal" value={c.cantidad} onChange={(e) => setC(i, 'cantidad', e.target.value)} /></label>
                       {c.unidad !== 'ud' && <label><span>{c.unidad === 'm' ? 'Longitud de cada uno (m)' : 'Superficie de cada uno (m²)'}</span><input className="input" inputMode="decimal" value={c.medida} onChange={(e) => setC(i, 'medida', e.target.value)} placeholder={c.unidad === 'm' ? '6,00' : '1,00'} /></label>}
                     </div>
                     <div className="xs muted">{c.unidad === 'm' && f.parseNum(String(c.medida)) ? `${f.num((f.parseNum(String(c.cantidad)) || 0) * f.parseNum(String(c.medida)), 2)} m · ` : ''}<b>{f.num(pesoComp(c), 2)} kg</b></div>
@@ -198,11 +205,13 @@ export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
         </div>
 
         <div className="full peso-calculado">
+          {conPerfiles && <><span className="pc-linea">Peso de la pieza</span><span className="pc-valor">{f.num(pesoPieza, 2)} kg</span>
+            <span className="pc-linea">Longitud de la pieza</span><span className="pc-valor">{longitud ? `${f.num(longitud, 2)} m` : '—'}</span></>}
           <span>Peso por metro lineal</span>
-          {conPerfiles ? <b>{f.num(calculado, 2)} kg/ml</b> : (
-            <label className="medida"><input className="input" inputMode="decimal" value={d.peso} onChange={(e) => setD({ ...d, peso: e.target.value })} placeholder="0" aria-label={`Peso en ${U.peso}`} /><em>kg/ml</em></label>
+          {conPerfiles ? <b>{longitud ? `${f.num(calculado, 2)} kg/ml` : '—'}</b> : (
+            <label className="medida"><input className="input" inputMode="decimal" value={d.peso} onChange={(e) => setD({ ...d, peso: e.target.value })} placeholder="0" aria-label="Peso en kg por metro lineal" /><em>kg/ml</em></label>
           )}
-          <small>{conPerfiles ? `Calculado con ${f.plural(comps.length, 'perfil', 'perfiles')}.` : 'Sin perfiles: escribe a mano los kg por metro lineal.'}</small>
+          <small>{conPerfiles ? (longitud ? `${f.num(pesoPieza, 2)} kg ÷ ${f.num(longitud, 2)} m = ${f.num(calculado, 2)} kg/ml` : 'Indica la longitud de la pieza para calcular los kg por metro lineal.') : 'Sin perfiles: escribe a mano los kg por metro lineal.'}</small>
         </div>
       </div>
       {elegir && (

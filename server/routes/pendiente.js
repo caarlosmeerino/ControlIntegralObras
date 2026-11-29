@@ -36,7 +36,7 @@ async function cargar(req) {
   const piezas = await many(`SELECT p.id, p.marca, p.cantidad, p.perfil, p.peso_unitario_kg, (p.peso_unitario_kg * p.cantidad)::float AS kg, p.ml_unitario, p.m2_unitario,
       p.material_recibido, p.fecha_fabricacion, p.fecha_expedicion, p.fecha_montaje,
       o.id AS obra_id, o.nombre AS obra_nombre, o.cliente, o.codigo, o.direccion, o.ciudad, e.id AS etapa_id, e.nombre AS etapa_nombre, e.fecha_inicio, e.fecha_fin,
-      cp.designacion AS catalogo_nombre, cp.familia, p.catalogo_id
+      cp.designacion AS catalogo_nombre, cp.familia, p.catalogo_id, cp.dimensiones AS catalogo_dim
     FROM piezas p JOIN obras o ON o.id=p.obra_id LEFT JOIN etapas e ON e.id=p.etapa_id LEFT JOIN catalogo_piezas cp ON cp.id=p.catalogo_id
     WHERE ${cond.join(' AND ')} AND p.fecha_montaje IS NULL AND ${condPiezas}
     ORDER BY o.nombre, e.orden NULLS LAST, p.marca`, p);

@@ -1490,3 +1490,7 @@ textarea.input { padding: 9px 11px; min-height: 84px; }
 .app-nav.plegado .cajon .nav-usuario { flex-direction: row; }
 .app-nav.plegado .cajon .lat-marca { margin: 0; padding: 0 4px; }
 .cajon .nav-dos, .app-nav.plegado .cajon .nav-dos { display: flex; flex-direction: column; }
+.peso-calculado .pc-linea { font-size: .84rem; font-weight: 500; color: var(--text-3); }
+.peso-calculado .pc-valor { font-size: .9rem; font-weight: 600; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+.peso-calculado > span:not(.pc-linea):not(.pc-valor) { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px; }
+.peso-calculado > b { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 4px; text-align: right; }

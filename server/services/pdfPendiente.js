@@ -108,8 +108,7 @@ export function pdfPendiente(res, { secciones, periodo, filtros, generado }) {
       y += 20;
       // Perfiles que lleva la pieza fabricada (por unidad de pieza)
       if (p.perfiles?.length) {
-        const unidadPieza = p.ml_unitario ? 'por metro' : p.m2_unitario ? 'por m²' : 'por pieza';
-        const txt = `Lleva ${unidadPieza}: ` + p.perfiles.map((c) => `${nf(Number.isInteger(Number(c.cantidad)) ? 0 : 2).format(c.cantidad)} × ${c.designacion}${Number(c.medida) ? ` de ${nf(2).format(c.medida)} ${c.unidad === 'm2' ? 'm²' : 'm'}` : ''}`).join(' · ');
+        const txt = `${p.catalogo_dim ? `Pieza tipo de ${p.catalogo_dim}` : 'Pieza tipo'} lleva: ` + p.perfiles.map((c) => `${nf(Number.isInteger(Number(c.cantidad)) ? 0 : 2).format(c.cantidad)} × ${c.designacion}${Number(c.medida) ? ` de ${nf(2).format(c.medida)} ${c.unidad === 'm2' ? 'm²' : 'm'}` : ''}`).join(' · ');
         const h = doc.font('Helvetica').fontSize(7.5).heightOfString(txt, { width: W - 70 }) + 6;
         if (y + h > BOTTOM) { nuevaPagina(); cabTabla(); }
         doc.fill(GRIS).text(txt, X + 56, y, { width: W - 70 });
