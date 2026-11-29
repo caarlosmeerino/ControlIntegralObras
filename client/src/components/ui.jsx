@@ -18,18 +18,18 @@ export function ErrorBox({ error, retry }) {
 export function Empty({ icon: I = Inbox, title, children }) {
   return (
     <div className="empty">
-      <I size={44} />
-      <div className="strong" style={{ color: 'var(--text-2)' }}>{title}</div>
+      <I size={26} />
+      <div className="empty-titulo">{title}</div>
       {children && <div className="small mt-s">{children}</div>}
     </div>
   );
 }
 
 const ICON_ESTADO = { ok: CheckCircle2, warn: Clock, bad: AlertOctagon, idle: Circle };
-export function Status({ estado, map = f.ESTADOS, small }) {
+/** Estado: punto de color + texto (sin pastilla) */
+export function Status({ estado, map = f.ESTADOS }) {
   const e = map[estado] || { label: estado, tone: 'idle' };
-  const I = ICON_ESTADO[e.tone] || Circle;
-  return <span className={`badge ${e.tone}`} style={small ? { height: 24, fontSize: '.74rem' } : undefined}><I size={small ? 13 : 15} />{e.label}</span>;
+  return <span className={`estado-pt ${e.tone}`}><i aria-hidden="true" />{e.label}</span>;
 }
 
 export const toneOf = (estado) => (f.ESTADOS[estado] || {}).tone || 'idle';
@@ -359,20 +359,20 @@ export function Selector({ value, options, onChange, titulo, placeholder = 'Eleg
 
 /** Acción principal del encabezado: «+» redondo en el móvil, botón con texto en el ordenador */
 export function BotonMas({ texto, onClick, icon: I = Plus }) {
-  return <button type="button" className="btn-mas" onClick={onClick} aria-label={texto} title={texto}><I size={20} strokeWidth={2.4} /><span className="txt">{texto}</span></button>;
+  return <button type="button" className="btn-mas btn primary" onClick={onClick} aria-label={texto} title={texto}><I size={17} /><span className="txt">{texto}</span></button>;
 }
 
 /** Tarjeta de cabecera: icono, nombre, datos, estado y acciones dentro de una tarjeta */
-export function Cabecera({ icono, titulo, sub, estado, acciones }) {
+/** Cabecera de página: título, línea de datos con el estado y acciones a la derecha (sin tarjeta) */
+export function Cabecera({ titulo, sub, estado, acciones }) {
   return (
-    <div className="cab-tarjeta">
-      {icono && <div className="cab-icono">{icono}</div>}
-      <div className="cab-cuerpo">
+    <header className="cabecera-pag">
+      <div className="cp-texto">
         <h1 className="cab-titulo">{titulo}</h1>
-        {sub && <div className="cab-sub">{sub}</div>}
-        {(estado || acciones) && <div className="cab-pie"><div className="cab-estado">{estado}</div>{acciones && <div className="cab-acciones">{acciones}</div>}</div>}
+        {(sub || estado) && <div className="cp-meta">{sub && <span className="cab-sub">{sub}</span>}{estado && <span className="cab-estado">{estado}</span>}</div>}
       </div>
-    </div>
+      {acciones && <div className="cab-acciones">{acciones}</div>}
+    </header>
   );
 }
 
