@@ -63,7 +63,7 @@ export default function Planning() {
   const marcar = async (t, e) => {
     const si = !hechas[t.id];
     setHechas({ ...hechas, [t.id]: si });
-    try { await put(`/etapas/tareas/${t.id}`, { hecha: si }); } catch (err) { setHechas({ ...hechas, [t.id]: !si }); toastError(err); }
+    try { if (t.pieza_id) await put(`/piezas/${t.pieza_id}`, { [t.campo]: si ? f.hoyISO() : null }); else await put(`/etapas/tareas/${t.id}`, { hecha: si }); } catch (err) { setHechas({ ...hechas, [t.id]: !si }); toastError(err); }
   };
 
   if (error) return <ErrorBox error={error} retry={reload} />;
@@ -122,7 +122,7 @@ export default function Planning() {
                         <ChevronRight size={18} className="muted" />
                       </Link>
                       {g.etapas.map((e) => (
-                        <div key={e.id} className="pend-fase">
+                        <div key={`${e.id}-${e.sub || 0}`} className="pend-fase">
                           <Link to={`/obras/${e.obra_id}/fases/${e.id}`} className="pend-fase-cab">
                             <span className="pend-barra" style={pastelObra(e.obra_nombre)} />
                             <span className="grow" style={{ minWidth: 0 }}>
@@ -155,7 +155,7 @@ export default function Planning() {
                 {DIAS.map((d, i) => { const iso = masDias(lunes, i); return <span key={d} className={iso === hoy ? 'hoy' : ''}>{d}<b>{Number(iso.slice(8))}</b></span>; })}
               </div>
               {barras.map(({ e, a, b }) => (
-                <Link key={e.id} to={`/obras/${e.obra_id}/fases/${e.id}`} className="sg-fila">
+                <Link key={`${e.id}-${e.sub || 0}`} to={`/obras/${e.obra_id}/fases/${e.id}`} className="sg-fila">
                   <span className="sg-nombre">
                     <AvatarCliente nombre={e.cliente || e.obra_nombre} size={28} />
                     <span style={{ minWidth: 0 }}><b>{e.obra_nombre}</b><small>{e.nombre}</small></span>

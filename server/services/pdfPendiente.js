@@ -111,8 +111,11 @@ export function pdfPendiente(res, { secciones, periodo, filtros, generado }) {
     // Total de la obra
     asegurar(22);
     const tKg = g.piezas.reduce((s, p) => s + p.kg, 0); const tUd = g.piezas.reduce((s, p) => s + p.cantidad, 0);
+    const tMl = g.piezas.reduce((s, p) => s + Number(p.ml_unitario || 0) * p.cantidad, 0);
+    const tM2 = g.piezas.reduce((s, p) => s + Number(p.m2_unitario || 0) * p.cantidad, 0);
+    const extra = `${tMl ? ` · ${nf(2).format(tMl)} m` : ''}${tM2 ? ` · ${nf(2).format(tM2)} m²` : ''}`;
     doc.fill(TINTA).font('Helvetica-Bold').fontSize(9)
-      .text(`Total: ${g.piezas.length} ${g.piezas.length === 1 ? "marca" : "marcas"} · ${nf(0).format(tUd)} ${tUd === 1 ? "unidad" : "unidades"} · ${kg(tKg)}`, X, y + 6, { width: W, align: 'right' });
+      .text(`Total: ${g.piezas.length} ${g.piezas.length === 1 ? "marca" : "marcas"} · ${nf(0).format(tUd)} ${tUd === 1 ? "unidad" : "unidades"} · ${kg(tKg)}${extra}`, X, y + 6, { width: W, align: 'right' });
     y += 22;
   });
 

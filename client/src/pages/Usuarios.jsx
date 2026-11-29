@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronRight, Users, Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { useApp, useData } from '../lib/app.jsx';
 import { post, put } from '../lib/api.js';
-import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty } from '../components/ui.jsx';
+import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty, confirmarSalida } from '../components/ui.jsx';
 import { AvatarCliente } from '../components/ClientePicker.jsx';
 import * as f from '../lib/format.js';
 
@@ -23,6 +23,8 @@ function FormUsuario({ inicial, yo, onClose, onSaved }) {
   const [u, setU] = useState(inicial);
   const [ver, setVer] = useState(!inicial.id);
   const [busy, setBusy] = useState(false);
+  const [foto0] = useState(() => JSON.stringify(inicial));
+  const cambios = JSON.stringify(u) !== foto0;
   const set = (k) => (e) => setU({ ...u, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e });
   const guardar = async () => {
     setBusy(true);
@@ -33,8 +35,8 @@ function FormUsuario({ inicial, yo, onClose, onSaved }) {
     } catch (e) { toastError(e); } finally { setBusy(false); }
   };
   return (
-    <Sheet title={u.id ? u.nombre : 'Nuevo usuario'} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{u.id ? 'Guardar' : 'Crear usuario'}</button></>}>
+    <Sheet title={u.id ? u.nombre : 'Nuevo usuario'} onClose={onClose} cambios={cambios}
+      footer={<><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{u.id ? 'Guardar' : 'Crear usuario'}</button></>}>
       <div className="stack">
         <div className="form-grid">
           <Field label="Nombre y apellidos" full><input className="input" value={u.nombre} onChange={set('nombre')} autoFocus={!u.id} placeholder="Ej.: Laura Gómez" /></Field>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, CheckCircle2, Clock, AlertOctagon, Circle, Inbox, AlertTriangle, RefreshCw, Minus, Plus, Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import * as f from '../lib/format.js';
 
@@ -134,20 +134,51 @@ export function UbicacionBar({ fases, totalKg }) {
 let abiertas = 0;
 export function bloquearScroll(d) { abiertas = Math.max(0, abiertas + d); document.body.style.overflow = abiertas ? 'hidden' : ''; }
 
-export function Sheet({ title, onClose, children, footer, wide }) {
+export const AVISO_SALIR = 'Tienes cambios sin guardar. ¿Quieres salir sin guardarlos?';
+/** Para botones «Cancelar»: pregunta antes de cerrar si hay cambios */
+export const confirmarSalida = (cambios) => !cambios || window.confirm(AVISO_SALIR);
+
+/**
+ * Hoja que sube desde abajo.
+ * cambios=true → al cerrarla (X, fuera, Escape, botón «atrás» del móvil) o al recargar la página se pide confirmación.
+ * El botón «atrás» del navegador/móvil cierra la hoja en lugar de salir de la página.
+ */
+export function Sheet({ title, onClose, children, footer, wide, cambios }) {
+  const ref = useRef({ cambios, onClose });
+  ref.current = { cambios, onClose };
+  const cerrar = () => { if (confirmarSalida(ref.current.cambios)) ref.current.onClose?.(); };
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose?.();
+    const k = (e) => e.key === 'Escape' && cerrar();
     document.addEventListener('keydown', k);
     bloquearScroll(1);
-    return () => { document.removeEventListener('keydown', k); bloquearScroll(-1); };
-  }, [onClose]);
+    const antes = (e) => { if (ref.current.cambios) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', antes);
+    // Entrada en el historial para que «atrás» cierre la hoja (no en desarrollo: StrictMode monta dos veces)
+    let marca = null; let cerradaPorAtras = false;
+    const pop = () => {
+      if (history.state?.hoja === marca) return; // se ha cerrado una hoja abierta encima de esta
+      if (ref.current.cambios && !window.confirm(AVISO_SALIR)) { history.pushState({ ...history.state, hoja: marca }, ''); return; }
+      cerradaPorAtras = true; ref.current.onClose?.();
+    };
+    if (!import.meta.env.DEV) {
+      marca = `hoja-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      history.pushState({ ...history.state, hoja: marca }, '');
+      window.addEventListener('popstate', pop);
+    }
+    return () => {
+      document.removeEventListener('keydown', k); bloquearScroll(-1);
+      window.removeEventListener('beforeunload', antes);
+      // Se quita la entrada del historial solo si sigue siendo la actual (si se ha abierto otra hoja al cerrar esta, se deja)
+      if (marca) { window.removeEventListener('popstate', pop); if (!cerradaPorAtras) setTimeout(() => { if (history.state?.hoja === marca) history.back(); }, 0); }
+    };
+  }, []);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && cerrar()}>
       <div className={`sheet ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
         <div className="grabber" aria-hidden="true" />
         <div className="sheet-head">
           <h2 className="grow">{title}</h2>
-          <button className="btn ghost icon" onClick={onClose} aria-label="Cerrar"><X /></button>
+          <button className="btn ghost icon" onClick={cerrar} aria-label="Cerrar"><X /></button>
         </div>
         <div className="sheet-body">{children}</div>
         {footer && <div className="sheet-foot">{footer}</div>}

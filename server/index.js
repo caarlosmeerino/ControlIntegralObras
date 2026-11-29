@@ -24,6 +24,7 @@ import etapasR from './routes/etapas.js';
 import { asignarSinDueño } from './propiedad.js';
 import empleadosR from './routes/empleados.js';
 import pendienteR from './routes/pendiente.js';
+import plantillasR from './routes/plantillas.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -58,6 +59,7 @@ app.use('/api/catalogo', catalogoR);
 app.use('/api/etapas', etapasR);
 app.use('/api/empleados', empleadosR);
 app.use('/api/pendiente', pendienteR);
+app.use('/api/plantillas', plantillasR);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Ruta no encontrada.' }));
 app.use(errorHandler);
 

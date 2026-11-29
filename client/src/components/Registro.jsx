@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, ChevronRight } from 'lucide-react';
+import { Plus, ChevronRight, X, Layers } from 'lucide-react';
 import { useApp } from '../lib/app.jsx';
 import { get, post, put, del, qs } from '../lib/api.js';
-import { Sheet, Field, Selector, Empty, BotonMas, Cabecera } from './ui.jsx';
+import { Sheet, Field, Selector, Empty, BotonMas, Cabecera, confirmarSalida } from './ui.jsx';
 import { Lupa } from './iconos.jsx';
 import IconoPieza, { FAMILIAS, GRUPOS, UNIDAD } from './IconoPieza.jsx';
 import * as f from '../lib/format.js';
@@ -73,7 +73,7 @@ export function ListaRegistro({ onElegir, accesorio, autoFocus, recargar = 0 }) 
                 <IconoPieza familia={p.familia} />
                 <span className="grow" style={{ minWidth: 0 }}>
                   <span className="picker-nombre">{p.designacion}</span>
-                  <span className="picker-sub">{[pesoTxt(p), p.dimensiones, p.norma].filter(Boolean).join(' · ')}</span>
+                  <span className="picker-sub">{[pesoTxt(p), p.dimensiones, p.norma, p.n_componentes ? `lleva ${p.n_componentes} ${p.n_componentes === 1 ? 'pieza' : 'piezas'}` : ''].filter(Boolean).join(' · ')}</span>
                 </span>
                 {accesorio ? accesorio(p) : <ChevronRight size={18} className="muted" />}
               </button>
@@ -86,31 +86,82 @@ export function ListaRegistro({ onElegir, accesorio, autoFocus, recargar = 0 }) 
 }
 
 /** Alta / edición de una pieza propia del registro */
+/** Peso de un componente por cada pieza: (peso/ud) o (peso/m · metros) × cantidad */
+const pesoComp = (c) => (c.unidad === 'ud' ? Number(c.peso) : Number(c.peso) * (f.parseNum(String(c.medida)) || 0)) * (f.parseNum(String(c.cantidad)) || 0);
+
 export function PiezaPropiaForm({ pieza, onClose, onSaved }) {
   const { toast, toastError } = useApp();
   const [d, setD] = useState(pieza ? { ...pieza, peso: String(pieza.peso).replace('.', ',') } : { designacion: '', familia: 'propia', unidad: 'ud', peso: '', dimensiones: '' });
+  const [comps, setComps] = useState(pieza ? null : []);
+  const [elegir, setElegir] = useState(false);
+  const [inicial, setInicial] = useState(null);
+  useEffect(() => {
+    if (!pieza) { setInicial(JSON.stringify({ d, comps: [] })); return; }
+    get(`/catalogo/${pieza.id}/componentes`).then((l) => {
+      const c = l.map((x) => ({ ...x, cantidad: String(x.cantidad).replace('.', ','), medida: x.medida ? String(x.medida).replace('.', ',') : '' }));
+      setComps(c); setInicial(JSON.stringify({ d, comps: c }));
+    }).catch(() => setComps([]));
+  }, []);
+  const cambios = inicial !== null && JSON.stringify({ d, comps }) !== inicial;
+  const salir = () => { if (confirmarSalida(cambios)) onClose(); };
+  const setC = (i, k, v) => setComps(comps.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
   const guardar = async () => {
     try {
       const body = { ...d, peso: f.parseNum(d.peso) };
       const r = pieza ? await put(`/catalogo/${pieza.id}`, body) : await post('/catalogo', body);
+      if (comps && (comps.length || pieza)) {
+        await put(`/catalogo/${r.id}/componentes`, { componentes: comps.map((c) => ({ hijo_id: c.hijo_id, cantidad: f.parseNum(String(c.cantidad)) || 1, medida: f.parseNum(String(c.medida)) || 0 })) });
+      }
       toast(pieza ? 'Pieza actualizada.' : `«${r.designacion}» añadida al registro.`); onSaved?.(r); onClose();
     } catch (e) { toastError(e); }
   };
   const borrar = async () => {
-    if (!confirm(`¿Eliminar «${pieza.designacion}» del registro?`)) return;
+    if (!window.confirm(`¿Eliminar «${pieza.designacion}» del registro?\n\nLas piezas ya añadidas a proyectos no se borran.`)) return;
     try { await del(`/catalogo/${pieza.id}`); toast('Pieza eliminada del registro.'); onSaved?.(null); onClose(); } catch (e) { toastError(e); }
   };
+  const pesoPropio = d.unidad === 'ud' ? (f.parseNum(d.peso) || 0) : 0;
+  const pesoTotal = pesoPropio + (comps || []).reduce((s, c) => s + pesoComp(c), 0);
   return (
-    <Sheet title={pieza ? 'Editar pieza' : 'Nueva pieza'} onClose={onClose}
-      footer={<>{pieza && <button className="btn danger" onClick={borrar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" onClick={guardar}>Guardar</button></>}>
+    <Sheet title={pieza ? 'Editar pieza' : 'Nueva pieza'} onClose={onClose} cambios={cambios}
+      footer={<>{pieza && <button className="btn danger" onClick={borrar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={salir}>Cancelar</button><button className="btn primary" onClick={guardar}>Guardar</button></>}>
       <div className="form-grid">
         <div className="full row" style={{ gap: 14 }}><IconoPieza familia={d.familia} size={56} /><div className="muted small">Se guardará en el registro para usarla en cualquier proyecto.</div></div>
-        <Field label="Nombre de la pieza" full><input className="input" value={d.designacion} onChange={(e) => setD({ ...d, designacion: e.target.value })} placeholder="Ej.: Placa base pilar P-01, Cartela 200x200x10" autoFocus /></Field>
+        <Field label="Nombre de la pieza" full><input className="input" value={d.designacion} onChange={(e) => setD({ ...d, designacion: e.target.value })} placeholder="Ej.: Viga V-1 con pletinas, Placa base 300x300x20" autoFocus={!pieza} /></Field>
         <Field label="Tipo"><Selector titulo="Tipo de pieza" value={d.familia} onChange={(v) => setD({ ...d, familia: v })} options={Object.entries(FAMILIAS).map(([k, v]) => ({ value: k, label: v }))} /></Field>
         <Field label="Se mide por"><Selector titulo="Unidad de medida" value={d.unidad} onChange={(v) => setD({ ...d, unidad: v })} options={[{ value: 'ud', label: 'Unidad', sub: 'Peso de cada pieza' }, { value: 'm', label: 'Metro lineal', sub: 'Peso por metro (perfiles, tubos)' }, { value: 'm2', label: 'Metro cuadrado', sub: 'Peso por m² (chapas, rejillas)' }]} /></Field>
         <Field label={`Peso (${UNIDAD[d.unidad]})`}><input className="input" inputMode="decimal" value={d.peso} onChange={(e) => setD({ ...d, peso: e.target.value })} placeholder="0" /></Field>
         <Field label="Dimensiones (opcional)"><input className="input" value={d.dimensiones} onChange={(e) => setD({ ...d, dimensiones: e.target.value })} placeholder="300 × 300 × 20 mm" /></Field>
+
+        <div className="form-seccion full">Piezas que lleva</div>
+        <div className="full">
+          <div className="small muted mb-s">Por ejemplo, una viga que lleva pletinas o cartelas. Al añadirla a un proyecto se crean también estas piezas, multiplicadas por la cantidad.</div>
+          {comps === null ? <div className="spinner" /> : (
+            <div className="comps-lista">
+              {comps.map((c, i) => (
+                <div key={i} className="comp-item">
+                  <IconoPieza familia={c.familia} size={34} />
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="strong small">{c.designacion}</div>
+                    <div className="comp-campos">
+                      <label><span>Cantidad por pieza</span><input className="input" inputMode="decimal" value={c.cantidad} onChange={(e) => setC(i, 'cantidad', e.target.value)} /></label>
+                      {c.unidad !== 'ud' && <label><span>{c.unidad === 'm' ? 'Longitud (m)' : 'Superficie (m²)'}</span><input className="input" inputMode="decimal" value={c.medida} onChange={(e) => setC(i, 'medida', e.target.value)} placeholder="0,30" /></label>}
+                    </div>
+                    <div className="xs muted">{f.kg(pesoComp(c))} por pieza</div>
+                  </div>
+                  <button type="button" className="btn ghost icon" onClick={() => setComps(comps.filter((_, j) => j !== i))} aria-label={`Quitar ${c.designacion}`}><X size={17} /></button>
+                </div>
+              ))}
+              <button type="button" className="btn" onClick={() => setElegir(true)}><Layers size={17} />Añadir pieza que lleva</button>
+              {comps.length > 0 && <div className="small mt-s">Peso total de cada pieza completa: <b>{f.kg(pesoTotal)}</b>{d.unidad !== 'ud' ? ' (más el peso por medida de la pieza principal)' : ''}</div>}
+            </div>
+          )}
+        </div>
       </div>
+      {elegir && (
+        <Sheet title="¿Qué pieza lleva?" onClose={() => setElegir(false)} wide>
+          <ListaRegistro autoFocus onElegir={(h) => { if (pieza && h.id === pieza.id) return; setComps([...comps, { hijo_id: h.id, designacion: h.designacion, familia: h.familia, unidad: h.unidad, peso: h.peso, cantidad: '1', medida: '' }]); setElegir(false); }} />
+        </Sheet>
+      )}
     </Sheet>
   );
 }

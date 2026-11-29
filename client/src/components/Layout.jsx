@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { WifiOff, CalendarDays, Boxes, Users, HardHat, ChevronRight, UserRound, Moon, Sun, DatabaseBackup, LogOut, ListChecks } from 'lucide-react';
+import { WifiOff, CalendarDays, Boxes, Users, HardHat, ChevronRight, UserRound, Moon, Sun, DatabaseBackup, LogOut, ListChecks, LayoutTemplate } from 'lucide-react';
 import * as Ic from './iconos.jsx';
 import { bloquearScroll } from './ui.jsx';
 import { useApp } from '../lib/app.jsx';
@@ -27,6 +27,7 @@ function MenuCuenta({ onIr, cerrar }) {
       </button>
       <div className="mc-grupo">
         {fila(UserRound, '#007aff', 'Mi cuenta y contraseña', () => onIr('/perfil'))}
+        {fila(LayoutTemplate, '#ff9500', 'Plantillas de obra', () => onIr('/plantillas'))}
         {can('usuarios.admin') && fila(Users, '#5856d6', 'Usuarios', () => onIr('/usuarios'))}
         {can('sistema.admin') && fila(DatabaseBackup, '#34c759', 'Copias de seguridad', () => onIr('/sistema'))}
         {fila(oscuro ? Sun : Moon, '#8e8e93', 'Modo oscuro', () => setTema(oscuro ? 'light' : 'dark'),
@@ -104,7 +105,7 @@ export default function Layout() {
             <s.icon size={24} strokeWidth={s.on ? 2.3 : 1.8} /><span>{s.label}</span>
           </NavLink>
         ))}
-        <button type="button" className={`tab ${menu || ['/perfil', '/sistema', '/usuarios'].some((p) => loc.pathname.startsWith(p)) ? 'on' : ''}`} onClick={() => setMenu(true)} aria-label="Mi cuenta">
+        <button type="button" className={`tab ${menu || ['/perfil', '/sistema', '/usuarios', '/plantillas'].some((p) => loc.pathname.startsWith(p)) ? 'on' : ''}`} onClick={() => setMenu(true)} aria-label="Mi cuenta">
           <span className="mc-avatar mini">{iniciales(user.nombre)}</span><span>Cuenta</span>
         </button>
       </nav>

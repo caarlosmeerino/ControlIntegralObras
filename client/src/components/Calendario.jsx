@@ -71,7 +71,7 @@ export default function Calendario() {
             })}
             <span className="cal-barras" style={{ gridTemplateRows: `repeat(${Math.min(MAX, Math.max(1, ...visibles.map((b) => b.fila + 1), 0))}, 18px)` }}>
               {visibles.map(({ e, a: ia, b: ib, fila, empieza, acaba }) => (
-                <span key={e.id} className={`cal-barra ${e.estado} ${empieza ? 'ini' : ''} ${acaba ? 'fin' : ''}`}
+                <span key={`${e.id}-${e.sub || 0}`} className={`cal-barra ${e.estado} ${empieza ? 'ini' : ''} ${acaba ? 'fin' : ''}`}
                   style={{ gridColumn: `${ia + 1} / ${ib + 2}`, gridRow: fila + 1, ...pastelObra(e.obra_nombre) }} title={`${e.obra_nombre} · ${e.nombre}`}>
                   {e.obra_nombre} · {e.nombre}
                 </span>

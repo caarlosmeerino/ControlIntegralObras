@@ -7,6 +7,7 @@ import { Loading, ErrorBox, Empty, Cabecera, IconoIniciales, Selector, Status } 
 import { AvatarCliente } from '../components/ClientePicker.jsx';
 import IconoPieza from '../components/IconoPieza.jsx';
 import ExportarPdf from '../components/ExportarPdf.jsx';
+import { totales, TotalesTxt } from '../components/PiezasProyecto.jsx';
 import { semanaISO, lunesDeSemana, masDias, estadoEtapa, pastelObra, MESES } from '../lib/obra.js';
 import * as f from '../lib/format.js';
 
@@ -149,7 +150,7 @@ export default function Pendiente() {
       ) : !lista.length ? <div className="card"><Empty icon={T.icon} title={T.vacio}>{hayFiltro ? 'Con los filtros elegidos.' : cuando !== 'todo' ? 'Solo se cuentan las piezas asignadas a fases de estas fechas. Prueba «Todo lo pendiente».' : ''}</Empty></div> : (
         <>
           <p className="small muted" style={{ margin: '0 4px 10px' }}>
-            {f.plural(lista.length, 'pieza')} · {f.num(lista.reduce((s, p) => s + p.cantidad, 0))} unidades · <b>{f.kg(lista.reduce((s, p) => s + p.kg, 0))}</b>
+            <TotalesTxt t={totales(lista)} />
           </p>
           <div className="stack">
             {agrupar(lista).map((g) => (

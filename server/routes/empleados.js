@@ -44,6 +44,16 @@ r.put('/:id', requirePerm('personal.editar'), wrap(async (req, res) => {
   res.json(n);
 }));
 
+r.delete('/:id', requirePerm('personal.editar'), wrap(async (req, res) => {
+  const t = await trabajadorPropio(req, req.params.id);
+  await q('DELETE FROM obra_empleados WHERE trabajador_id=$1', [t.id]);
+  await q('UPDATE trabajadores SET activo=false WHERE id=$1', [t.id]);
+  // Se borra del todo si no tiene registros históricos que lo usen
+  await q('DELETE FROM trabajadores WHERE id=$1', [t.id]).catch(() => {});
+  await audit({ query: q }, { entidad: 'trabajador', entidadId: t.id, accion: 'eliminar', detalle: `Empleado ${t.nombre} eliminado`, usuarioId: req.user.id });
+  res.json({ ok: true });
+}));
+
 // ---------- Equipo de un proyecto ----------
 r.get('/obra/:obraId', requirePerm('obras.ver'), wrap(async (req, res) => {
   await obraPropia(req, req.params.obraId);

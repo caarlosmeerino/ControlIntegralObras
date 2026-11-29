@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Plus, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Plus, ChevronRight, ChevronLeft, Trash2 } from 'lucide-react';
+import { del } from '../lib/api.js';
 import { useApp, useData } from '../lib/app.jsx';
 import { Loading, ErrorBox, Empty, Status, Selector, BotonMas, Cabecera } from '../components/ui.jsx';
 import ObraForm from '../components/ObraForm.jsx';
@@ -35,7 +36,7 @@ export function ProyectoFila({ o, mostrarCliente }) {
 export default function Cliente() {
   const { nombre } = useParams();
   const cliente = decodeURIComponent(nombre);
-  const { can } = useApp();
+  const { can, toast, toastError } = useApp();
   const nav = useNavigate();
   const { data, error, loading, reload } = useData('/obras');
   const [estado, setEstado] = useState('curso');
@@ -54,6 +55,15 @@ export default function Cliente() {
         acciones={can('obras.editar') && <BotonMas texto="Nuevo proyecto" onClick={() => setNueva(true)} />} />
       <div className="mb"><Selector filtro titulo="Mostrar proyectos" value={estado} onChange={setEstado} options={[['curso', 'En curso'], ['terminadas', 'Terminados'], ['todas', 'Todos']]} /></div>
       {lista.length ? <div className="lista">{lista.map((o) => <ProyectoFila key={o.id} o={o} />)}</div> : <Empty title="No hay proyectos en este filtro" />}
+      {can('obras.editar') && todas.length > 0 && (
+        <div className="zona-peligro mt">
+          <button className="btn danger" onClick={async () => {
+            if (!window.confirm(`¿Eliminar el cliente «${cliente}»?\n\nSe eliminarán sus ${todas.length} proyecto(s) con sus fases, despiece, equipo, planos y documentos. No se puede deshacer.`)) return;
+            if (todas.length > 1 && window.prompt(`Para confirmar, escribe ELIMINAR`) !== 'ELIMINAR') return;
+            try { const r = await del(`/obras/cliente/${encodeURIComponent(cliente)}`); toast(`Cliente eliminado (${r.eliminados} proyecto/s).`); nav('/'); } catch (e) { toastError(e); }
+          }}><Trash2 size={17} />Eliminar cliente y sus proyectos</button>
+        </div>
+      )}
       {nueva && <ObraForm cliente={cliente === 'Sin cliente' ? '' : cliente} onClose={() => setNueva(false)} onSaved={(o) => nav(`/obras/${o.id}`)} />}
     </>
   );

@@ -14,6 +14,7 @@
 //
 // NUNCA se suman las toneladas de todas las fases para obtener el total.
 // =====================================================================
+import { conSubfases } from './fases.js';
 import { HttpError, bad, notFound, forbidden } from '../http.js';
 import { can, permisoAvance } from '../permissions.js';
 import { config } from '../config.js';
@@ -261,11 +262,12 @@ export async function resumenObras(db, obraIds = null) {
   ]);
   const kgMap = new Map(kg.map((k) => [k.obra_fase_id, Number(k.kg)]));
   const st = new Map(stats.map((s) => [s.obra_id, s]));
+  const etapasDet = await conSubfases(db, etapas);
   const t = hoy();
   return obras.map((o) => {
     const fs = fases.filter((f) => f.obra_id === o.id);
     const sp = st.get(o.id) || {};
-    return { ...o, etapas: etapas.filter((e) => e.obra_id === o.id), m2_despiece: Number(sp.m2_total || 0), ml_despiece: Number(sp.ml_total || 0),
+    return { ...o, etapas: etapasDet.filter((e) => e.obra_id === o.id), m2_despiece: Number(sp.m2_total || 0), ml_despiece: Number(sp.ml_total || 0),
       resumen: calcularResumen(o, fs, kgMap, sp, t) };
   });
 }

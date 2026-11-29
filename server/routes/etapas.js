@@ -5,6 +5,14 @@ import { wrap, bad, notFound, str, date } from '../http.js';
 import { requirePerm } from '../auth.js';
 import { audit } from '../audit.js';
 import { obraPropia, idsObrasPropias, etapaPropia, tareaPropia, piezaPropia, trabajadorPropio } from '../propiedad.js';
+import { conSubfases, detalleEtapas, CAMPO_TIPO } from '../services/fases.js';
+
+async function subfasePropia(req, id) {
+  const s = await one(`SELECT s.* FROM subfases s JOIN etapas e ON e.id=s.etapa_id JOIN obras o ON o.id=e.obra_id
+    WHERE s.id=$1 AND o.propietario_id=$2`, [Number(id) || 0, req.user.id]);
+  if (!s) throw notFound('No se ha encontrado la subfase.');
+  return s;
+}
 
 const r = Router();
 
@@ -25,9 +33,34 @@ r.get('/planning', requirePerm('obras.ver'), wrap(async (req, res) => {
   const arrastradas = await many(`${conTareas}
     WHERE o.propietario_id=$2 AND o.estado NOT IN ('cancelada','terminada') AND NOT e.completada AND e.fecha_fin < $1 AND $3::date >= CURRENT_DATE
     ORDER BY e.fecha_fin, o.nombre, e.orden`, [desde, req.user.id, hasta]);
-  const todas = [...etapas, ...arrastradas.map((e) => ({ ...e, arrastrada: true }))];
-  const pend = todas.length ? await many(`SELECT id, etapa_id, texto FROM etapa_tareas WHERE etapa_id = ANY($1) AND NOT hecha ORDER BY orden, id`, [todas.map((e) => e.id)]) : [];
-  res.json(todas.map((e) => ({ ...e, pendientes: pend.filter((t) => t.etapa_id === e.id) })));
+  const todas = await conSubfases({ query: q }, [...etapas, ...arrastradas.map((e) => ({ ...e, arrastrada: true }))]);
+  const pend = todas.length ? await many(`SELECT id, etapa_id, subfase_id, texto FROM etapa_tareas WHERE etapa_id = ANY($1) AND NOT hecha ORDER BY orden, id`, [todas.map((e) => e.id)]) : [];
+  const piezasPend = todas.length ? await many(`SELECT p.id, p.etapa_id, p.marca, p.cantidad, p.fecha_fabricacion, p.fecha_montaje, COALESCE(cp.designacion, p.perfil) AS nombre
+    FROM piezas p LEFT JOIN catalogo_piezas cp ON cp.id=p.catalogo_id WHERE p.etapa_id = ANY($1) ORDER BY p.marca`, [todas.map((e) => e.id)]) : [];
+  const salida = [];
+  for (const e of todas) {
+    const base = { ...e, pendientes: pend.filter((t) => t.etapa_id === e.id && !t.subfase_id) };
+    const subs = e.subfases.filter((s) => s.fecha_inicio || s.fecha_fin);
+    if (!subs.length || req.query.agrupar === 'fases') {
+      salida.push({ ...base, pendientes: pend.filter((t) => t.etapa_id === e.id) });
+      continue;
+    }
+    // Una fila por subfase con sus fechas; la clave «sub» identifica la fila
+    for (const s of subs) {
+      const dentro = s.fecha_fin && s.fecha_inicio ? (s.fecha_inicio <= hasta && s.fecha_fin >= desde) : true;
+      const atrasada = !s.completada && !e.completada && s.fecha_fin && s.fecha_fin < desde && hasta >= new Date().toISOString().slice(0, 10);
+      if (!dentro && !atrasada) continue;
+      const campo = CAMPO_TIPO[s.tipo];
+      salida.push({ ...base, sub: s.id, subfase_nombre: s.nombre, subfase_tipo: s.tipo, nombre: `${e.nombre} · ${s.nombre}`,
+        fecha_inicio: s.fecha_inicio, fecha_fin: s.fecha_fin, completada: e.completada || s.completada, arrastrada: !dentro,
+        tareas_total: s.tareas_total, tareas_hechas: s.tareas_hechas,
+        pendientes: [
+          ...pend.filter((t) => t.subfase_id === s.id),
+          ...(campo ? piezasPend.filter((p) => p.etapa_id === e.id && !p[campo]).map((p) => ({ id: `p${p.id}-${s.tipo}`, pieza_id: p.id, campo, texto: `${s.tipo === 'montaje' ? 'Montar' : 'Fabricar'} ${p.marca} · ${p.nombre || 'pieza'} (${p.cantidad} ud)` })) : []),
+        ] });
+    }
+  }
+  res.json(salida);
 }));
 
 r.get('/:id', requirePerm('obras.ver'), wrap(async (req, res) => {
@@ -36,7 +69,11 @@ r.get('/:id', requirePerm('obras.ver'), wrap(async (req, res) => {
   const tareas = await many(`SELECT t.*, u.nombre AS hecha_por_nombre FROM etapa_tareas t LEFT JOIN usuarios u ON u.id=t.hecha_por
     WHERE t.etapa_id=$1 ORDER BY t.orden, t.id`, [e.id]);
   const hermanas = await many('SELECT id, orden, nombre, fecha_inicio, fecha_fin FROM etapas WHERE obra_id=$1 ORDER BY orden', [e.obra_id]);
-  res.json({ ...e, tareas, hermanas });
+  const [conSub] = await conSubfases({ query: q }, [e]);
+  const piezas = await many(`SELECT p.id, p.marca, p.cantidad, p.padre_id, p.peso_unitario_kg, p.ml_unitario, p.m2_unitario, p.material_recibido, p.fecha_fabricacion, p.fecha_expedicion, p.fecha_montaje,
+      COALESCE(cp.designacion, p.perfil) AS nombre, cp.familia
+    FROM piezas p LEFT JOIN catalogo_piezas cp ON cp.id=p.catalogo_id WHERE p.etapa_id=$1 ORDER BY COALESCE(p.padre_id, p.id), p.padre_id NULLS FIRST, p.marca`, [e.id]);
+  res.json({ ...conSub, tareas, hermanas, piezas });
 }));
 
 // Confirmar (o reabrir) que la fase está terminada
@@ -47,6 +84,13 @@ r.put('/:id/completar', requirePerm('obras.editar', 'fases.editar'), wrap(async 
   await audit({ query: q }, { entidad: 'obra', entidadId: e.obra_id, obraId: e.obra_id, accion: si ? 'fase_terminada' : 'fase_reabierta',
     detalle: `${e.nombre}: ${si ? 'confirmada como terminada' : 'reabierta'}`, usuarioId: req.user.id });
   res.json(await one(`${conTareas} WHERE e.id=$1`, [e.id]));
+}));
+
+r.put('/subfases/:sid/completar', requirePerm('obras.editar', 'fases.editar'), wrap(async (req, res) => {
+  const s = await subfasePropia(req, req.params.sid);
+  const si = !!req.body.completada;
+  await q('UPDATE subfases SET completada=$1, completada_en=CASE WHEN $1 THEN now() END WHERE id=$2', [si, s.id]);
+  res.json({ ok: true });
 }));
 
 r.put('/:id/notas', requirePerm('obras.editar', 'fases.editar'), wrap(async (req, res) => {
@@ -62,7 +106,9 @@ r.post('/:id/tareas', requirePerm('obras.editar', 'fases.editar'), wrap(async (r
   if (!textos.length) throw bad('Escribe la tarea.');
   const { rows: [m] } = await q('SELECT COALESCE(MAX(orden),0) n FROM etapa_tareas WHERE etapa_id=$1', [e.id]);
   const out = [];
-  for (const [i, t] of textos.entries()) out.push(await one('INSERT INTO etapa_tareas (etapa_id, orden, texto) VALUES ($1,$2,$3) RETURNING *', [e.id, m.n + i + 1, t]));
+  let subId = null;
+  if (req.body.subfase_id) { const s = await subfasePropia(req, req.body.subfase_id); if (s.etapa_id !== e.id) throw bad('La subfase no es de esta fase.'); subId = s.id; }
+  for (const [i, t] of textos.entries()) out.push(await one('INSERT INTO etapa_tareas (etapa_id, orden, texto, subfase_id) VALUES ($1,$2,$3,$4) RETURNING *', [e.id, m.n + i + 1, t, subId]));
   res.status(201).json(out);
 }));
 

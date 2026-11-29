@@ -8,6 +8,8 @@ import EquipoObra from '../components/EquipoObra.jsx';
 import { ArchivosObra } from '../components/Archivos.jsx';
 import ObraForm from '../components/ObraForm.jsx';
 import { DireccionPulsable } from '../components/Mapa.jsx';
+import AccionesObra from '../components/AccionesObra.jsx';
+import { useNavigate } from 'react-router-dom';
 import { urlCliente, estadoEtapa, obraRetrasada, colorCliente } from '../lib/obra.js';
 import * as f from '../lib/format.js';
 
@@ -52,6 +54,7 @@ export default function ObraDetalle() {
   const { can } = useApp();
   const [tab, setTab] = useState('resumen');
   const [edit, setEdit] = useState(false);
+  const nav = useNavigate();
   const { data: o, error, loading, reload } = useData(`/obras/${id}`);
   if (loading && !o) return <Loading />;
   if (error) return <ErrorBox error={error} retry={reload} />;
@@ -65,6 +68,7 @@ export default function ObraDetalle() {
         estado={retrasada ? <Status estado="retrasado" small /> : <Status estado={o.estado} map={f.ESTADOS_OBRA} small />}
         acciones={<>
           {hayUbicacion && <DireccionPulsable obra={o} titulo={o.nombre} className="btn-mas secundario" ariaLabel="Cómo llegar y ver en el mapa"><Navigation size={18} /><span className="txt">Cómo llegar</span></DireccionPulsable>}
+          <AccionesObra obra={o} onCambio={reload} />
           {can('obras.editar') && <BotonMas texto="Editar" icon={Pencil} onClick={() => setEdit(true)} />}
         </>} />
 
@@ -87,7 +91,7 @@ export default function ObraDetalle() {
                   </DireccionPulsable>
                 ) : '—'}
               </dd>
-              <dt>Piezas</dt><dd>{f.plural(o.resumen.n_piezas, 'marca')} · {f.kg(o.resumen.kg_unicos)}</dd>
+              <dt>Piezas</dt><dd>{f.plural(o.resumen.n_piezas, 'marca')} · <b>{f.kg(o.resumen.kg_unicos)}</b>{o.ml_despiece > 0 ? <> · <b>{f.num(o.ml_despiece, 2)} m</b></> : ''}{o.m2_despiece > 0 ? <> · <b>{f.num(o.m2_despiece, 2)} m²</b></> : ''}</dd>
               {o.observaciones && <><dt>Notas</dt><dd>{o.observaciones}</dd></>}
             </dl>
           </div>
@@ -97,7 +101,7 @@ export default function ObraDetalle() {
       {tab === 'equipo' && <EquipoObra obraId={o.id} />}
       {tab === 'planos' && <ArchivosObra obraId={o.id} solo={['plano']} />}
       {tab === 'docs' && <ArchivosObra obraId={o.id} solo={['documento', 'foto']} />}
-      {edit && <ObraForm obra={o} onClose={() => setEdit(false)} onSaved={reload} />}
+      {edit && <ObraForm obra={o} onClose={() => setEdit(false)} onSaved={reload} onEliminado={() => nav(urlCliente(o.cliente))} />}
     </>
   );
 }

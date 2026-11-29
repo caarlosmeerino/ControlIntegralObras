@@ -11,6 +11,31 @@ import { config } from '../config.js';
 
 const r = Router();
 
+/** Peso y medida de un componente del registro: por metro/m² × medida, o por unidad */
+const pesoComponente = (c) => (c.unidad === 'ud' ? Number(c.peso) : Number(c.peso) * Number(c.medida || 0));
+
+/**
+ * Crea dentro de una pieza de la obra las piezas que lleva su pieza del registro (p. ej. pletinas de una viga).
+ * Cantidad de cada una = cantidad del componente × cantidad de la pieza.
+ */
+export async function crearComponentes(db, padre) {
+  if (!padre.catalogo_id) return 0;
+  const { rows: comps } = await db.query(`SELECT c.cantidad, c.medida, h.id, h.designacion, h.unidad, h.peso, h.familia
+    FROM catalogo_componentes c JOIN catalogo_piezas h ON h.id=c.hijo_id WHERE c.padre_id=$1 ORDER BY c.orden, c.id`, [padre.catalogo_id]);
+  let n = 0;
+  for (const c of comps) {
+    n++;
+    let marca = `${padre.marca}.${n}`;
+    const { rows: [ex] } = await db.query('SELECT 1 FROM piezas WHERE obra_id=$1 AND marca=$2', [padre.obra_id, marca]);
+    if (ex) marca = `${padre.marca}.${n}-${Date.now() % 1000}`;
+    await db.query(`INSERT INTO piezas (obra_id, marca, elemento, perfil, peso_unitario_kg, cantidad, ml_unitario, m2_unitario, catalogo_id, etapa_id, padre_id)
+      VALUES ($1,$2,'otro',$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [padre.obra_id, marca, c.designacion, Math.round(pesoComponente(c) * 1000) / 1000, Math.max(1, Math.round(Number(c.cantidad) * padre.cantidad)),
+      c.unidad === 'm' ? Number(c.medida || 0) : 0, c.unidad === 'm2' ? Number(c.medida || 0) : 0, c.id, padre.etapa_id, padre.id]);
+  }
+  return n;
+}
+
 async function comprobarEtapa(etapaId, obraId) {
   if (!etapaId) return;
   const e = await one('SELECT obra_id FROM etapas WHERE id=$1', [etapaId]); // la obra ya se ha comprobado que es del usuario
@@ -31,6 +56,7 @@ function leer(b) {
     ml_unitario: num(b.ml_unitario, 'longitud por unidad (ml)', { min: 0, max: 1e6, def: 0 }),
     catalogo_id: b.catalogo_id ? num(b.catalogo_id, 'pieza del registro', { int: true }) : null,
     etapa_id: b.etapa_id ? num(b.etapa_id, 'fase', { int: true }) : null,
+    padre_id: b.padre_id ? num(b.padre_id, 'pieza principal', { int: true }) : null,
   };
 }
 
@@ -54,9 +80,16 @@ r.post('/', requirePerm('piezas.editar'), wrap(async (req, res) => {
   await obraPropia(req, obraId);
   const d = leer(req.body);
   await comprobarEtapa(d.etapa_id, obraId);
+  if (d.padre_id) {
+    const padre = await piezaPropia(req, d.padre_id);
+    if (padre.obra_id !== obraId) throw bad('La pieza principal no es de este proyecto.');
+    if (padre.padre_id) throw bad('Solo se pueden meter piezas dentro de una pieza principal (un nivel).');
+    if (!d.etapa_id) d.etapa_id = padre.etapa_id;
+  }
   const n = await one(
-    `INSERT INTO piezas (obra_id, marca, elemento, perfil, plano, peso_unitario_kg, cantidad, observaciones, m2_unitario, ml_unitario, catalogo_id, etapa_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id, marca`,
-    [obraId, d.marca, d.elemento, d.perfil, d.plano, d.peso_unitario_kg, d.cantidad, d.observaciones, d.m2_unitario, d.ml_unitario, d.catalogo_id, d.etapa_id]);
+    `INSERT INTO piezas (obra_id, marca, elemento, perfil, plano, peso_unitario_kg, cantidad, observaciones, m2_unitario, ml_unitario, catalogo_id, etapa_id, padre_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *`,
+    [obraId, d.marca, d.elemento, d.perfil, d.plano, d.peso_unitario_kg, d.cantidad, d.observaciones, d.m2_unitario, d.ml_unitario, d.catalogo_id, d.etapa_id, d.padre_id]);
+  if (!d.padre_id && req.body.con_componentes !== false) await crearComponentes({ query: q }, n);
   await audit({ query: q }, { entidad: 'pieza', entidadId: n.id, obraId, accion: 'crear', detalle: `Pieza ${n.marca}: ${d.cantidad} × ${d.peso_unitario_kg} kg`, usuarioId: req.user.id });
   res.status(201).json(await piezaConEstado({ query: q }, n.id));
 }));
@@ -137,6 +170,10 @@ r.put('/:id', requirePerm('piezas.editar'), wrap(async (req, res) => {
   await q(`UPDATE piezas SET marca=$1, elemento=$2, perfil=$3, plano=$4, peso_unitario_kg=$5, cantidad=$6, observaciones=$7, m2_unitario=$8, ml_unitario=$9,
            catalogo_id=$10, fecha_fabricacion=$11, fecha_expedicion=$12, fecha_montaje=$13, incidencia=$14, material_recibido=$17, etapa_id=$16, actualizado_en=now() WHERE id=$15`,
   [d.marca, d.elemento, d.perfil, d.plano, d.peso_unitario_kg, d.cantidad, d.observaciones, d.m2_unitario, d.ml_unitario, d.catalogo_id, extra.fecha_fabricacion, extra.fecha_expedicion, extra.fecha_montaje, extra.incidencia, id, d.etapa_id, extra.material_recibido]);
+  if (!cur.padre_id && d.cantidad !== cur.cantidad) {
+    await q('UPDATE piezas SET cantidad = GREATEST(1, ROUND(cantidad::numeric * $1 / $2)) WHERE padre_id=$3', [d.cantidad, cur.cantidad, id]);
+  }
+  if (!cur.padre_id && d.etapa_id !== cur.etapa_id) await q('UPDATE piezas SET etapa_id=$1 WHERE padre_id=$2', [d.etapa_id, id]);
   const todo = { ...d, ...extra };
   const cambios = Object.keys(todo).filter((k) => String(todo[k] ?? '') !== String(cur[k] ?? ''));
   if (cambios.length) await audit({ query: q }, { entidad: 'pieza', entidadId: id, obraId: cur.obra_id, accion: 'editar',

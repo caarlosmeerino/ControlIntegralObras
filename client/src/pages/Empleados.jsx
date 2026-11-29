@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, HardHat, Phone } from 'lucide-react';
 import { useApp, useData } from '../lib/app.jsx';
-import { post, put } from '../lib/api.js';
-import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty } from '../components/ui.jsx';
+import { post, put, del } from '../lib/api.js';
+import { Loading, ErrorBox, Sheet, Field, BotonMas, Cabecera, IconoIniciales, Empty, confirmarSalida } from '../components/ui.jsx';
 import { AvatarCliente } from '../components/ClientePicker.jsx';
 import { Lupa } from '../components/iconos.jsx';
 import * as f from '../lib/format.js';
@@ -15,6 +15,12 @@ export function EmpleadoForm({ inicial = {}, onClose, onSaved }) {
   const { toast, toastError } = useApp();
   const [e, setE] = useState({ nombre: '', categoria: '', seccion: 'montaje', telefono: '', documento: '', activo: true, ...inicial });
   const [busy, setBusy] = useState(false);
+  const [foto0] = useState(() => JSON.stringify({ ...e }));
+  const cambios = JSON.stringify(e) !== foto0;
+  const eliminar = async () => {
+    if (!window.confirm(`¿Eliminar a ${e.nombre}?\n\nSe quitará también de los equipos de los proyectos.`)) return;
+    try { await del(`/empleados/${e.id}`); toast(`${e.nombre} eliminado.`); onSaved?.(null); onClose(); } catch (err) { toastError(err); }
+  };
   const set = (k) => (ev) => setE({ ...e, [k]: ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value });
   const guardar = async () => {
     setBusy(true);
@@ -25,7 +31,8 @@ export function EmpleadoForm({ inicial = {}, onClose, onSaved }) {
   };
   return (
     <Sheet title={e.id ? e.nombre : 'Nuevo empleado'} onClose={onClose}
-      footer={<><button className="btn" onClick={onClose}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{e.id ? 'Guardar' : 'Añadir empleado'}</button></>}>
+      cambios={cambios}
+      footer={<>{e.id && <button className="btn danger" onClick={eliminar}>Eliminar</button>}<span className="grow hide-m" /><button className="btn" onClick={() => confirmarSalida(cambios) && onClose()}>Cancelar</button><button className="btn primary" disabled={busy} onClick={guardar}>{e.id ? 'Guardar' : 'Añadir empleado'}</button></>}>
       <div className="form-grid">
         <Field label="Nombre y apellidos" full><input className="input" value={e.nombre} onChange={set('nombre')} autoFocus={!e.id} placeholder="Ej.: Juan Pérez Martín"
           onKeyDown={(ev) => { if (ev.key === 'Enter' && e.nombre.trim()) guardar(); }} /></Field>
